@@ -3,7 +3,7 @@
         Background="{Binding Background}" Foreground="White" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
   <Window.Resources>
     <Style x:Key="Tab" TargetType="ListBoxItem"><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Margin" Value="0,0,6,6"/><Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="b" CornerRadius="15" Padding="14,6" Background="{StaticResource Hover}"><TextBlock x:Name="t" Text="{Binding Name}"/></Border>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="b" CornerRadius="15" Padding="14,6" Background="{StaticResource Hover}"><TextBlock x:Name="t" Text="{Binding Name}" Foreground="White"/></Border>
         <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="White"/><Setter TargetName="t" Property="Foreground" Value="{StaticResource Ink}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
     <DataTemplate DataType="{x:Type a:Group}"><StackPanel Margin="0,16,0,8"><TextBlock Text="{Binding Title}" Style="{StaticResource H2}" Margin="0"/><TextBlock Text="{Binding Note}" Style="{StaticResource Note}" Visibility="{Binding HasNote, Converter={StaticResource Show}}"/></StackPanel></DataTemplate>
     <DataTemplate DataType="{x:Type a:Row}">
@@ -65,12 +65,15 @@
     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowSmart, Converter={StaticResource Show}}"><StackPanel Margin="28,24" MaxWidth="860">
       <DockPanel><Button DockPanel.Dock="Right" Content="Scan again" VerticalAlignment="Top" Click="Scan_Click"/><TextBlock Text="{Binding SafeTitle}" Style="{StaticResource H1}"/></DockPanel>
       <TextBlock Text="Nothing of yours is ever ticked for you, and you see the full list before anything goes." Style="{StaticResource Note}" Margin="0,4,0,16"/>
+      <Border Style="{StaticResource WarnBox}" Margin="0,0,0,14" Visibility="{Binding IsLowSpace, Converter={StaticResource Show}}"><TextBlock Text="{Binding LowSpace}" TextWrapping="Wrap"/></Border>
       <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
         <Border Style="{StaticResource Panel}" Padding="18,12" Margin="0,0,0,8"><DockPanel><Image Source="{Binding Data}" Width="44" Height="44"/><Button DockPanel.Dock="Right" Content="{Binding Main.Label}" AutomationProperties.Name="{Binding MainName}" Style="{StaticResource Primary}" VerticalAlignment="Center" Click="Main_Click"/>
           <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,18,0"/><StackPanel Margin="16,0" VerticalAlignment="Center"><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Note}" Style="{StaticResource Note}"/></StackPanel></DockPanel></Border>
       </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
       <TextBlock Text="{Binding ChangeTitle}" Style="{StaticResource H2}"/>
       <Border Style="{StaticResource Panel}" Margin="0,10,0,0" Padding="16,7"><ItemsControl ItemsSource="{Binding ChangeLines}" ItemTemplate="{StaticResource LineRow}" Focusable="False"/></Border>
+      <TextBlock Text="Your drives" Style="{StaticResource H2}"/>
+      <Border Style="{StaticResource Panel}" Margin="0,10,0,0" Padding="16,7"><ItemsControl ItemsSource="{Binding DriveLines}" ItemTemplate="{StaticResource LineRow}" Focusable="False"/></Border>
       <TextBlock Text="{Binding UnreadableText}" Style="{StaticResource Note}" Margin="0,14,0,0"/>
     </StackPanel></ScrollViewer>
 
@@ -81,7 +84,7 @@
         <ListBox ItemsSource="{Binding Section.Pages}" SelectedItem="{Binding Section.Page}" Background="Transparent" BorderThickness="0" Margin="-2,0,0,8" Padding="0" Visibility="{Binding Section.HasTabs, Converter={StaticResource Show}}" ItemContainerStyle="{StaticResource Tab}" AutomationProperties.Name="Tabs" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel></ListBox>
         <DockPanel><Button DockPanel.Dock="Right" Content="Scan again" VerticalAlignment="Top" Click="Scan_Click" Visibility="{Binding ShowRescan, Converter={StaticResource Show}}"/><TextBlock Text="{Binding Section.Page.Name}" Style="{StaticResource H1}"/></DockPanel>
         <TextBlock Text="{Binding Section.Page.Intro}" Style="{StaticResource Note}" Margin="0,2,0,0"/>
-        <Border Style="{StaticResource WarnBox}" Visibility="{Binding Section.Page.HasNotice, Converter={StaticResource Show}, FallbackValue=Collapsed}"><TextBlock Text="{Binding Section.Page.Notice}" TextWrapping="Wrap"/></Border>
+        <Border Visibility="{Binding Section.Page.HasNotice, Converter={StaticResource Show}, FallbackValue=Collapsed}"><Border.Style><Style TargetType="Border" BasedOn="{StaticResource WarnBox}"><Style.Triggers><DataTrigger Binding="{Binding Section.Page.NoticeWarns}" Value="False"><Setter Property="Background" Value="{StaticResource Card}"/><Setter Property="TextElement.Foreground" Value="White"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="{Binding Section.Page.Notice}" TextWrapping="Wrap"/></Border>
         <ItemsControl ItemsSource="{Binding Section.Page.Buttons}" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding Label}" Margin="0,12,8,0" Click="Act_Click"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
         <StackPanel Visibility="{Binding ShowMap, Converter={StaticResource Show}}" Margin="0,12,0,0">
           <DockPanel Margin="0,0,0,8"><Button Content="Up" IsEnabled="{Binding CanGoUp}" Click="Up_Click" AutomationProperties.Name="Up one folder"/><TextBlock Text="{Binding MapPath}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/></DockPanel>

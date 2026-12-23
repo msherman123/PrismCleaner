@@ -117,4 +117,12 @@ public sealed class RemovalTests : IDisposable
         var e = Assert.Single(bin.Entries(), x => x.OriginalPath.Equals(f, StringComparison.OrdinalIgnoreCase)); Assert.Equal(321, e.Bytes);
         Assert.Null(BinRestore.Restore(e)); Assert.Equal(321, new FileInfo(f).Length); Assert.DoesNotContain(bin.Entries(), x => x.OriginalPath.Equals(f, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>Goes through the real helper program and its pipe, without administrator rights and with requests it must refuse.</summary>
+    [Theory, InlineData("startup-off", "User|nothing"), InlineData("startup-off", ""), InlineData("delete-everything", "")]
+    public async Task The_helper_program_answers_and_refuses(string job, string argument)
+    {
+        var e = await Assert.ThrowsAsync<IOException>(() => PrismCleaner.Core.Tools.AdminJobs.RunAsync(job, argument, null, elevate: false));
+        Assert.DoesNotContain("administrator helper", e.Message);
+    }
 }

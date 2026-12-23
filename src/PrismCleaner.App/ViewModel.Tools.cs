@@ -13,7 +13,7 @@ public sealed partial class ViewModel
         _security = new("Security", "Microsoft Defender does the protecting. This shows how it is doing.");
         _extensions = new("Browser extensions", "Add-ons in Chrome, Edge, Brave and Vivaldi. Remove any you do not recognize, from the browser's own Extensions page.") { EmptyText = "No extensions found." };
         _startup = new("Startup apps", "These start when you sign in. Turning one off does not uninstall it.") { EmptyText = "No startup apps." };
-        _memory = new("Memory", "Apps using the most memory now.") { NoticeText = () => { var (t, f) = SystemTools.Memory(); return $"{Sizes.Format(t - f)} of {Sizes.Format(t)} in use."; }, Buttons = [new("Refresh", LoadMemory), new("Free up memory", FreeMemoryAsync)] };
+        _memory = new("Memory", "Apps using the most memory now.") { NoticeWarns = false, NoticeText = () => { var (t, f) = SystemTools.Memory(); return $"{Sizes.Format(t - f)} of {Sizes.Format(t)} in use."; }, Buttons = [new("Refresh", LoadMemory), new("Free up memory", FreeMemoryAsync)] };
         _maintenance = new("Maintenance", "Run these when something is not working, not as a routine.");
         _removed = new("Removed", "Everything this app removed or moved.") { EmptyText = "Nothing removed yet." };
         _tracked = new("Tracked", "Things you chose to keep an eye on. Each scan updates their size.") { EmptyText = "Nothing tracked. Use the More button beside a file to track it." };
@@ -65,7 +65,7 @@ public sealed partial class ViewModel
             R("Make a restore point", "A way back for Windows settings before a big change. Windows makes at most one a day.", () => AdminAsync("Making a restore point", AdminJobs.RestorePoint)),
             R("Check and repair Windows files", "For crashes and features that stopped working. Can take 30 minutes or more.", () => AdminAsync("Checking Windows files", AdminJobs.RepairWindows)),
             R("Clear old Windows update files", "Frees space held by replaced updates. Can take several minutes.", () => AdminAsync("Clearing old update files", AdminJobs.TidyComponents)),
-            new Row { Title = "Previous Windows installation and other system files", Note = "Windows clears these itself, safely, under Temporary files.", Main = new("Open Windows Settings", () => OpenLink("ms-settings:storagesense")) },
+            new Row { Title = "Old driver versions and previous Windows installations", Note = "Windows removes these safely itself, under Temporary files. Look for Device driver packages.", Main = new("Open Windows Settings", () => OpenLink("ms-settings:storagesense")) },
         ]));
     }
     async Task AdminAsync(string doing, string job) { string? a = null; if (await BusyAsync(doing, async (p, _) => a = await _pc.Admin(job, "", p), false)) await TellAsync(a is null ? "Not started" : "Finished", a ?? "Permission was not given."); }
@@ -75,7 +75,7 @@ public sealed partial class ViewModel
     {
         _removed.Fill(("", "", _db.Removals().Select(r => new Row
         {
-            Title = r.What, Note = When(r.WhenUtc), Detail = (r.Kind is RemovalKind.Gone or RemovalKind.Bin ? $"{r.Files:N0} item{(r.Files == 1 ? "" : "s")}" : "") + (r.Skipped > 0 ? $", {r.Skipped:N0} left alone" : ""), Bytes = r.Bytes, Tag = r.Kind == RemovalKind.Bin ? "In Recycle Bin" : r.Kind == RemovalKind.Moved ? "Moved" : "", TagIsGood = true,
+            Title = r.What, Note = When(r.WhenUtc), Detail = (r.Kind is RemovalKind.Gone or RemovalKind.Bin ? N(r.Files, "item") : "") + (r.Skipped > 0 ? $", {r.Skipped:N0} left alone" : ""), Bytes = r.Bytes, Tag = r.Kind == RemovalKind.Bin ? "In Recycle Bin" : r.Kind == RemovalKind.Moved ? "Moved" : "", TagIsGood = true,
             Main = r.Kind == RemovalKind.Bin ? new("Restore", () => RestoreAsync(r)) : r.Kind == RemovalKind.Moved ? new("Move back", () => MoveBackAsync(r)) : r.Files > 0 && r.Kind == RemovalKind.Gone ? new("Show files", () => ShowFiles(r.What, _db.RemovedFiles(r.Id).Select(f => (f.Path, f.Bytes)))) : null,
             More = r.Kind == RemovalKind.Bin ? [new("Show files", () => ShowFiles(r.What, _db.RemovedFiles(r.Id).Select(f => (f.Path, f.Bytes))))] : [],
         })));

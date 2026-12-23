@@ -111,7 +111,11 @@ PrismCleaner.Tests     unit tests plus tests on throwaway folder trees
 
 Each stage ends with something you can run.
 
-**Progress, 23 December 2026 (version 0.1.0):** stage 1 is done. Stage 2 is done as scan-only: the Clean button is off and no removal code exists yet. The installer from stage 8 is already built. Next: the cleaning engine for stage 2, once the scan results have been checked.
+**Progress, 23 December 2026 (version 0.2.0):** every section of the window works, including cleaning, and the installer is built. 134 tests pass, and `tools/check-window.ps1` works through the window on a made-up PC (`tools/make-test-pc.ps1`).
+
+Not built: "Reinstall to move" with a settings backup, the tray icon, automatic scans, and alerts while the app is closed (low space shows after a scan). Old driver versions are left to Windows' own Temporary files page, which the app links to. Moving installed apps opens Windows Settings.
+
+Not tried on a real PC yet: a full scan with this version, the real Recycle Bin, administrator jobs after the Windows prompt, winget, Defender, a real uninstaller, OneDrive, and installing or removing Prism Cleaner itself.
 
 Not covered by the scan yet, because they need administrator access: the Windows temp folder, Windows Update downloads and old driver versions.
 

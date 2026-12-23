@@ -53,6 +53,7 @@ public sealed class FakeMachine : Machine
     public FakeMachine(string root)
     {
         _root = root; Known = Paths(root); Bin = new FolderBin(Path.Combine(root, "bin"), 50 << 20);
+        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\PrismCleanerFake", false);
         var hive = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\PrismCleanerFake");
         using (var run = hive.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run")) run.SetValue("Chat", @"C:\none\chat.exe");
         Startup = new(hive, hive.CreateSubKey("machine"), root + @"\none", root + @"\none");

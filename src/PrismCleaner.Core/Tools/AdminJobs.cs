@@ -89,7 +89,7 @@ public static class AdminJobs
         rights.AddAccessRule(new(WindowsIdentity.GetCurrent().User!, PipeAccessRights.FullControl, AccessControlType.Allow));
         rights.AddAccessRule(new(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow));
         using var pipe = NamedPipeServerStreamAcl.Create(name, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, rights);
-        var info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "PrismCleaner.Elevated.exe"), $"{name} {job} {Convert.ToBase64String(Encoding.UTF8.GetBytes(argument))}") { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
+        var info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "PrismCleaner.Elevated.exe"), $"{name} {job} \"{Convert.ToBase64String(Encoding.UTF8.GetBytes(argument))}\"") { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
         if (elevate) info.Verb = "runas";
         Process helper;
         try { helper = Process.Start(info)!; } catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 1223) { return null; }
@@ -99,7 +99,7 @@ public static class AdminJobs
             try { await pipe.WaitForConnectionAsync(wait.Token); } catch (OperationCanceledException) { throw new IOException("The administrator helper did not start."); }
             using var r = new StreamReader(pipe, Encoding.UTF8);
             while (await r.ReadLineAsync() is { } line)
-                switch (line[0])
+                switch (line.FirstOrDefault())
                 {
                     case 'P': var s = line.IndexOf('|'); progress?.Report(new(line[(s + 1)..], 0, double.TryParse(line[1..s], System.Globalization.CultureInfo.CurrentCulture, out var f) ? f : 0)); break;
                     case 'R': return line[1..];

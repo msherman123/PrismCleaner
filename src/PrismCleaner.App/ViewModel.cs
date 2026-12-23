@@ -78,7 +78,8 @@ public sealed partial class ViewModel : Notifies, IDisposable
         try { await work(new Progress<ScanProgress>(Report), cancel.Token); ok = true; }
         catch (OperationCanceledException) { }
         catch (AggregateException e) when (e.InnerExceptions.All(i => i is OperationCanceledException)) { }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException or ArgumentException or InvalidOperationException or AggregateException or System.ComponentModel.Win32Exception or System.Security.SecurityException) { problem = e.GetBaseException().Message; }
+        // Whatever goes wrong in one job is shown, and the app carries on
+        catch (Exception e) when (e is not OutOfMemoryException) { problem = e.GetBaseException().Message; }
         finally { _cancel = null; ChangedAll(); }
         if (problem is not null) await TellAsync("That did not work", problem);
         return ok;
@@ -106,7 +107,7 @@ public sealed partial class ViewModel : Notifies, IDisposable
     public string Filter { get => _filter; set { _filter = value; Changed(); Files?.Refresh(); } }
     void ShowFiles(string title, IEnumerable<(string Path, long Bytes)> files)
     {
-        var rows = files.OrderByDescending(f => f.Bytes).ToList(); _filter = ""; FilesTitle = title; FilesNote = $"{rows.Count:N0} files, {Sizes.Format(rows.Sum(r => r.Bytes))}, largest first. Double-click one to see it in its folder.";
+        var rows = files.OrderByDescending(f => f.Bytes).ToList(); _filter = ""; FilesTitle = title; FilesNote = $"{N(rows.Count, "file")}, {Sizes.Format(rows.Sum(r => r.Bytes))}, largest first. Double-click one to see it in its folder.";
         Files = new ListCollectionView(rows.Select(f => new FileRow(Sizes.Format(f.Bytes), f.Path)).ToList()) { Filter = o => _filter == "" || ((FileRow)o).Path.Contains(_filter, StringComparison.OrdinalIgnoreCase) };
         foreach (var n in new[] { nameof(FilesTitle), nameof(FilesNote), nameof(Files), nameof(HasFiles), nameof(Filter) }) Changed(n);
     }
@@ -114,6 +115,7 @@ public sealed partial class ViewModel : Notifies, IDisposable
 
     public static void OpenFolder(string path) { if (Path.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"")); }
     static void OpenLink(string uri) => Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+    static string N(long n, string one) => $"{n:N0} {one}{(n == 1 ? "" : "s")}";
     static string When(DateTime utc) => utc.ToLocalTime().ToString("d MMMM yyyy, HH:mm");
 
     public void Dispose() { _cancel?.Cancel(); _db.Dispose(); }

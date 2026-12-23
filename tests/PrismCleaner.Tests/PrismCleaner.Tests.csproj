@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PrismCleaner.Core\PrismCleaner.Core.csproj" />
+    <ProjectReference Include="..\..\src\PrismCleaner.Elevated\PrismCleaner.Elevated.csproj" />
   </ItemGroup>
 
 </Project>

@@ -82,10 +82,21 @@ public sealed partial class ViewModel
 
     sealed class Between(IProgress<ScanProgress> to, double start, double size) : IProgress<ScanProgress> { public void Report(ScanProgress p) => to.Report(p with { Doing = "Looking at: " + p.Doing, Fraction = start + size * p.Fraction }); }
 
+    Page[] FilePages => [_large, _duplicates, _photos, _screenshots, _downloads, _models, _leftovers, _map];
+
     // ---- Smart Scan summary ----
+    public IReadOnlyList<Line> DriveLines => _scanned ? Space().Select(d => new Line(d.Name, $"{Sizes.Format(d.Free)} free of {Sizes.Format(d.Total)}")).ToList() : [];
+    public string LowSpace => string.Join(" ", (_scanned ? Space() : []).Where(d => d.Free < d.Total / 10).Select(d => $"{d.Name} is low on space, with {Sizes.Format(d.Free)} left."));
+    public bool IsLowSpace => LowSpace != "";
+    List<(string Name, long Free, long Total)> Space()
+    {
+        var list = new List<(string, long, long)>();
+        foreach (var d in _pc.Drives.Select(x => Path.GetPathRoot(x)!).Distinct(StringComparer.OrdinalIgnoreCase)) try { var i = new DriveInfo(d); list.Add((d.TrimEnd('\\'), i.AvailableFreeSpace, i.TotalSize)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        return list;
+    }
     long TickedJunk => _clean.Groups.SelectMany(g => g.Rows).Where(r => r.Data is CleanupItem { Ticked: true }).Sum(r => r.Bytes);
     public string SafeTitle => TickedJunk > 0 ? $"{Sizes.Format(TickedJunk)} looks safe to clean" : "All junk is cleaned";
-    public string UnreadableText => _unreadable > 0 ? $"{_unreadable:N0} folders need administrator access and were not looked at." : "";
+    public string UnreadableText => _unreadable > 0 ? $"Not looked at, because administrator access is needed: {N(_unreadable, "folder")}." : "";
     static long Sum(Page p) => p.Groups.SelectMany(g => g.Rows).Where(r => r.CanTick).Sum(r => r.Bytes);
     static int Count(Page p) => p.Groups.Sum(g => g.Rows.Count);
     public IReadOnlyList<Row> Tiles => !_scanned ? [] :
@@ -101,7 +112,7 @@ public sealed partial class ViewModel
     // ---- Rows ----
     Row JunkRow(CleanupItem i)
     {
-        var files = i.Id == "recycle-bin" ? $"{i.FileCount:N0} items" : $"{i.FileCount:N0} files"; Row row = null!;
+        var files = i.Id == "recycle-bin" ? N(i.FileCount, "item") : N(i.FileCount, "file"); Row row = null!;
         return row = new()
         {
             Title = i.Title, Note = i.Note, Detail = files + (i.Held > 0 && i.Purpose == RemovalPurpose.TempOrCache ? $", {i.Held:N0} left alone because they are recent or in use" : ""), Tag = i.Admin ? "Administrator" : i.Tag, TagIsGood = i.TagIsGood, Warning = i.Warning, Bytes = i.Bytes,
@@ -164,8 +175,9 @@ public sealed partial class ViewModel
         if (done.Count == 0) return;
         if (report.Removed.Count > 0) _db.AddRemoval(DateTime.UtcNow, "Cleanup", report.Removed, report.Skipped, RemovalKind.Gone);
         if (bin > 0) _db.AddRemoval(DateTime.UtcNow, "Emptied the Recycle Bin", [("Recycle Bin", bin)], 0, RemovalKind.Gone);
-        _clean.Remove(done); LoadHistory(); ChangedAll();
-        await TellAsync($"{Sizes.Format(report.Bytes + bin)} freed", report.InUse > 0 ? $"{report.InUse:N0} files were in use, so they were left alone." : "", report.Refused > 0 ? $"{report.Refused:N0} files could not be removed or did not pass the safety check, so they were left alone." : "", refusedAdmin ? "The Windows files were left alone, because permission was not given." : "", "The next scan shows anything that is left.");
+        _clean.Remove(done); foreach (var p in FilePages) p.Remove(p.Groups.SelectMany(g => g.Rows).Where(r => r.CanTick && !Path.Exists(r.Path)).ToList());
+        LoadHistory(); ChangedAll();
+        await TellAsync($"{Sizes.Format(report.Bytes + bin)} freed", report.InUse > 0 ? $"Left alone because it was in use: {N(report.InUse, "file")}." : "", report.Refused > 0 ? $"Left alone because it could not be removed or did not pass the safety check: {N(report.Refused, "file")}." : "", refusedAdmin ? "The Windows files were left alone, because permission was not given." : "", "The next scan shows anything that is left.");
     }
 
     async Task CheckWindowsAsync()
@@ -199,20 +211,20 @@ public sealed partial class ViewModel
         if (plan.PushesOutOlder) parts.Add(new("Your Recycle Bin is nearly full", [new("Windows may delete its oldest items for good to make room. Empty it yourself first, or remove fewer files.")], Warn: true));
         if (plan.ToBin.Count > 0) parts.Add(Part("Moved to the Recycle Bin", R(plan.ToBin.Select(b => b.Path)), "You can restore these from History. The space is freed when you empty the bin."));
         if (stay.Count > 0) parts.Add(new("Left where they are", stay.Select(s => new Line(Path.GetFileName(s.Path), "", s.Why)).ToList()));
-        if (changed > 0) parts.Add(new("Left where they are", [new($"{changed:N0} files changed since the search, or the copy to keep is gone.")]));
+        if (changed > 0) parts.Add(new("Left where they are", [new($"{N(changed, "file")} changed since the search, or the copy to keep is gone.")]));
         if (plan.ToBin.Count + big.Count == 0) { await AskAsync("Nothing can be removed", parts, "Done", ""); return; }
         var total = plan.ToBin.Concat(big).Sum(f => f.Bytes);
-        if (!await AskAsync($"Remove {plan.ToBin.Count + big.Count:N0} items, {Sizes.Format(total)}?", parts, big.Count == 0 ? "Move to Recycle Bin" : plan.ToBin.Count == 0 ? "Delete for good" : "Remove and delete")) return;
+        if (!await AskAsync($"Remove {N(plan.ToBin.Count + big.Count, "item")}, {Sizes.Format(total)}?", parts, big.Count == 0 ? "Move to Recycle Bin" : plan.ToBin.Count == 0 ? "Delete for good" : "Remove and delete")) return;
         CleanReport binned = new(), gone = new();
         await BusyAsync("Removing", (_, _) => Task.Run(() => { binned = own.ToBin(plan.ToBin, purpose); gone = own.ForGood(big); }), false);
         var label = page == _map ? "Storage Map" : page.Name;
         if (binned.Removed.Count > 0) _db.AddRemoval(DateTime.UtcNow, label, binned.Removed, binned.Skipped, RemovalKind.Bin);
         if (gone.Removed.Count > 0) _db.AddRemoval(DateTime.UtcNow, label + ", deleted for good", gone.Removed, gone.Skipped, RemovalKind.Gone);
         var removed = binned.Removed.Concat(gone.Removed).Select(r => r.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in new[] { _large, _duplicates, _photos, _screenshots, _downloads, _models, _leftovers, _map }) p.Remove(p.Groups.SelectMany(g => g.Rows).Where(r => removed.Contains(r.Path)).ToList());
+        foreach (var p in FilePages) p.Remove(p.Groups.SelectMany(g => g.Rows).Where(r => removed.Contains(r.Path)).ToList());
         LoadHistory(); ChangedAll();
         var skipped = binned.Skipped + gone.Skipped;
-        await TellAsync(binned.Bytes > 0 || gone.Bytes == 0 ? $"{Sizes.Format(binned.Bytes)} moved to the Recycle Bin" : $"{Sizes.Format(gone.Bytes)} freed", binned.Removed.Count > 0 ? "Empty the Recycle Bin to free the space, or restore items from History." : "", gone.Removed.Count > 0 && binned.Removed.Count > 0 ? $"{Sizes.Format(gone.Bytes)} was deleted for good." : "", skipped > 0 ? $"{skipped:N0} items were in use or could not be moved, so they were left alone." : "");
+        await TellAsync(binned.Bytes > 0 || gone.Bytes == 0 ? $"{Sizes.Format(binned.Bytes)} moved to the Recycle Bin" : $"{Sizes.Format(gone.Bytes)} freed", binned.Removed.Count > 0 ? "Empty the Recycle Bin to free the space, or restore items from History." : "", gone.Removed.Count > 0 && binned.Removed.Count > 0 ? $"{Sizes.Format(gone.Bytes)} was deleted for good." : "", skipped > 0 ? $"Left alone because it was in use or could not be moved: {N(skipped, "item")}." : "");
     }
 
     async Task MoveAsync(string path, long bytes)
@@ -229,7 +241,7 @@ public sealed partial class ViewModel
 
     async Task OnlineOnlyAsync(IReadOnlyList<Row> rows)
     {
-        if (!await AskAsync($"Make {rows.Count:N0} files online-only?", [Part("Stay in OneDrive, removed from this PC", rows, "OneDrive only frees a file after it has finished uploading. Open one to download it again.")], "Make online-only")) return;
+        if (!await AskAsync($"Make {N(rows.Count, "file")} online-only?", [Part("Stay in OneDrive, removed from this PC", rows, "OneDrive only frees a file after it has finished uploading. Open one to download it again.")], "Make online-only")) return;
         await BusyAsync("Telling OneDrive", (_, cancel) => Task.Run(() => { foreach (var r in rows) { cancel.ThrowIfCancellationRequested(); using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "attrib.exe"), ["+U", "-P", r.Path]) { CreateNoWindow = true }); p!.WaitForExit(); } }, cancel));
         _cloud.Remove(rows); await TellAsync("OneDrive is freeing the space", "This can take a few minutes.");
     }
@@ -237,7 +249,7 @@ public sealed partial class ViewModel
     async Task KeepAsync(string path, long bytes, TrackMode mode)
     {
         _db.Track(path, Path.GetFileName(path), mode, bytes, DateTime.UtcNow); LoadKeep();
-        if (mode == TrackMode.AlwaysKeep) foreach (var p in new[] { _large, _duplicates, _photos, _screenshots, _downloads, _models, _leftovers, _map }) p.Remove(p.Groups.SelectMany(g => g.Rows).Where(r => r.Path != "" && Kept(r.Path)).ToList());
+        if (mode == TrackMode.AlwaysKeep) foreach (var p in FilePages) p.Remove(p.Groups.SelectMany(g => g.Rows).Where(r => r.Path != "" && Kept(r.Path)).ToList());
         LoadHistory(); LoadSettings(); ChangedAll();
         if (mode == TrackMode.Track) await TellAsync("Tracking " + Path.GetFileName(path), "Each scan notes its size. See it in History, Tracked.");
     }
@@ -304,7 +316,7 @@ public sealed partial class ViewModel
         var folders = (n?.Folders ?? _drives.Drives).Where(f => f.Bytes > 0).OrderByDescending(f => f.Bytes).ToList(); var files = (n?.BigFiles ?? []).Where(f => File.Exists(f.Path)).OrderByDescending(f => f.Bytes).ToList();
         var rest = n is null ? 0 : n.Bytes - n.Folders.Sum(f => f.Bytes) - n.BigFiles.Sum(f => f.Bytes);
         MapTiles = [.. folders.Take(60).Select(f => new Tile(f.Name, f.Bytes, C("#d9b6f2"), () => OpenNode(f))), .. files.Select(f => new Tile(Path.GetFileName(f.Path), f.Bytes, Type(f.Path).Color, null)), .. rest > 0 ? [new Tile("Small files", rest, C("#b9a3cc"), null)] : Array.Empty<Tile>()];
-        _map.Fill(("Folders", "", folders.Take(60).Select(f => new Row { Title = f.Name, Note = $"{f.FileCount:N0} files", Bytes = f.Bytes, Main = new("Open", () => OpenNode(f)) })),
+        _map.Fill(("Folders", "", folders.Take(60).Select(f => new Row { Title = f.Name, Note = N(f.FileCount, "file"), Bytes = f.Bytes, Main = new("Open", () => OpenNode(f)) })),
             ("Files over 20 MB", "", files.Where(f => !Kept(f.Path)).Select(f => { var why = _owner.Lock(f.Path); return FileRowFor(f.Path, f.Bytes, why, Type(f.Path).Name, why == ""); })));
         Changed(nameof(MapTiles)); Changed(nameof(MapPath)); Changed(nameof(CanGoUp));
     }

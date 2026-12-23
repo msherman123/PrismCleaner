@@ -81,6 +81,7 @@ public sealed class Page(string name, string intro) : Notifies
     public bool ShowEmpty => _ready && Groups.Count == 0;
     public bool ShowFooter => Primary is not null && Groups.Any(g => g.Rows.Any(r => r.CanTick));
     public string Notice => _ready ? NoticeText?.Invoke() ?? "" : "";
+    public bool NoticeWarns { get; init; } = true;
     public bool HasNotice => Notice != "";
     public IReadOnlyList<Row> Ticked => Groups.SelectMany(g => g.Rows).Where(r => r.On).ToList();
     public bool AnyTicked => Ticked.Count > 0;
