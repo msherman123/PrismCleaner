@@ -5,7 +5,8 @@ namespace PrismCleaner.Core.Scanning;
 
 public static partial class HardLinks
 {
-    [StructLayout(LayoutKind.Sequential)]
+    // Windows stores the dates as pairs of 32-bit values, so there is no padding before them
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
     struct Info { public uint Attributes; public long Created, Accessed, Written; public uint Volume, SizeHigh, SizeLow, Links, IndexHigh, IndexLow; }
 
     [LibraryImport("kernel32.dll", SetLastError = true)]

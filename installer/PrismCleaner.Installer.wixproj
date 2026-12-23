@@ -1,0 +1,14 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputName>PrismCleaner-Setup-$(Version)</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <DefineConstants>AppVersion=$(Version);AppFiles=$(MSBuildProjectDirectory)\..\artifacts\app;Assets=$(MSBuildProjectDirectory)\..\assets</DefineConstants>
+    <DebugType>none</DebugType>
+    <SuppressSpecificWarnings>1077</SuppressSpecificWarnings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

@@ -91,7 +91,7 @@ General registry cleaning, drivers from outside Windows Update, file shredder an
 
 ## 4. Technical approach
 
-**C# on .NET 10 with WPF.** Long-term support release, supported to November 14, 2028. It gives direct access to the Windows APIs this app depends on and avoids bundling a browser as Electron would. The .NET 10 SDK is not installed here but is available through winget.
+**C# on .NET 10 with WPF.** Long-term support release, supported to November 14, 2028. It gives direct access to the Windows APIs this app depends on and avoids bundling a browser as Electron would. The .NET 10 SDK is installed.
 
 ```
 PrismCleaner.App       WPF interface, runs as a normal user
@@ -100,6 +100,8 @@ PrismCleaner.Elevated  small helper started only for admin tasks, after a Window
 PrismCleaner.Tests     unit tests plus tests on throwaway folder trees
 ```
 
+- The installer is a standard Windows package (MSI) made with WiX. It installs to Program Files, so other programs cannot alter the app, and it includes .NET.
+- `build-installer.ps1` runs the tests, then builds the installer into `artifacts`. `tools/check-window.ps1` drives the real window and saves pictures.
 - The helper accepts a fixed list of named operations, never arbitrary paths or commands, and re-checks the safety rules itself.
 - Every module implements the same `Scan -> Findings -> Clean` interface, so Smart Scan is just all of them together.
 - Cleanup locations live in a readable JSON file, so adding an app does not need code changes.
@@ -108,6 +110,10 @@ PrismCleaner.Tests     unit tests plus tests on throwaway folder trees
 ## 5. Build order
 
 Each stage ends with something you can run.
+
+**Progress, 23 December 2026 (version 0.1.0):** stage 1 is done. Stage 2 is done as scan-only: the Clean button is off and no removal code exists yet. The installer from stage 8 is already built. Next: the cleaning engine for stage 2, once the scan results have been checked.
+
+Not covered by the scan yet, because they need administrator access: the Windows temp folder, Windows Update downloads and old driver versions.
 
 1. **Foundation**: app window, safety rules with tests, history, tracking database
 2. **Scan and Cleanup**, including project build files, scan-only at first

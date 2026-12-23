@@ -1,0 +1,35 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <!-- UpgradeCode must never change: it is how a new version replaces the old one -->
+  <Package Name="Prism Cleaner" Manufacturer="Prism Cleaner" Version="$(AppVersion)" UpgradeCode="6B0B7C0E-3D0E-4C55-9C2A-7F6E5B1D8A41" Scope="perMachine" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Prism Cleaner is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Launch Condition="Installed OR (VersionNT64 &gt;= 603)" Message="Prism Cleaner needs 64-bit Windows 10 or 11." />
+    <Icon Id="AppIcon.exe" SourceFile="$(Assets)\prism-cleaner.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Prism Cleaner" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <!-- Filled in when the app is opened, so it follows a changed install folder (hence warning 1077 is off) -->
+    <Property Id="WixShellExecTarget" Value="[INSTALLFOLDER]PrismCleaner.exe" />
+
+    <StandardDirectory Id="ProgramFiles64Folder"><Directory Id="INSTALLFOLDER" Name="Prism Cleaner" /></StandardDirectory>
+    <Feature Id="Main" Title="Prism Cleaner"><ComponentGroupRef Id="AppFiles" /></Feature>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="App" Guid="0D7E2B1C-52C6-4E0B-9E43-3C1B0F9A6D27">
+        <File Id="AppExe" Source="$(AppFiles)\PrismCleaner.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Prism Cleaner" Description="Find and clear what your PC no longer needs" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.exe" Advertise="yes" />
+        </File>
+      </Component>
+      <Files Include="$(AppFiles)\**"><Exclude Files="$(AppFiles)\PrismCleaner.exe" /></Files>
+    </ComponentGroup>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <CustomAction Id="OpenApp" DllEntry="WixShellExec" BinaryRef="Wix4UtilCA_X64" Impersonate="yes" />
+    <UI>
+      <!-- There is no licence to agree to, so that page is skipped -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenApp" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

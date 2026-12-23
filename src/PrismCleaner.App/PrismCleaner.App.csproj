@@ -1,15 +1,16 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\PrismCleaner.Core\PrismCleaner.Core.csproj" />
-  </ItemGroup>
-
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <AssemblyName>PrismCleaner</AssemblyName>
+    <RootNamespace>PrismCleaner.App</RootNamespace>
+    <ApplicationIcon>..\..\assets\prism-cleaner.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
-
+  <ItemGroup>
+    <ProjectReference Include="..\PrismCleaner.Core\PrismCleaner.Core.csproj" />
+    <Resource Include="..\..\assets\prism-cleaner.ico" Link="prism-cleaner.ico" />
+  </ItemGroup>
 </Project>
