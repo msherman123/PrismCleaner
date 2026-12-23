@@ -25,6 +25,11 @@
 
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <CustomAction Id="OpenApp" DllEntry="WixShellExec" BinaryRef="Wix4UtilCA_X64" Impersonate="yes" />
+    <!-- A running copy, also the one by the clock, is closed by Windows Restart Manager, which offers to do so before any file is replaced -->
+    <!-- A real uninstall also takes back "start with Windows". An upgrade keeps it. -->
+    <SetProperty Id="WixQuietExecCmdLine" Value="&quot;[System64Folder]reg.exe&quot; delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v &quot;Prism Cleaner&quot; /f" Before="StopAutoStart" Sequence="execute" />
+    <CustomAction Id="StopAutoStart" DllEntry="WixQuietExec" BinaryRef="Wix4UtilCA_X64" Execute="immediate" Return="ignore" Impersonate="yes" />
+    <InstallExecuteSequence><Custom Action="StopAutoStart" Before="InstallInitialize" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" /></InstallExecuteSequence>
     <UI>
       <!-- There is no licence to agree to, so that page is skipped -->
       <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" />

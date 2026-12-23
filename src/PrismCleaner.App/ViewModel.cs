@@ -15,34 +15,43 @@ public sealed record FileRow(string Size, string Path);
 /// <summary>The window's state: sections, scanning, dialogs. What each section does is in the ViewModel.*.cs files.</summary>
 public sealed partial class ViewModel : Notifies, IDisposable
 {
-    readonly Machine _pc = Machine.Current();
+    readonly Machine _pc; readonly Background _back;
     readonly AppDatabase _db;
     CancellationTokenSource? _cancel;
     bool _scanned, _narrow;
     Section _section;
 
-    public ViewModel()
+    public ViewModel(Machine pc, Background back)
     {
+        _pc = pc; _back = back;
         _db = new(Path.Combine(_pc.Known.OwnData, "prism.db"));
-        BuildPages();
+        BuildPages(); BuildMorePages();
+        Settings = new("settings", "Settings", "#262b3d", "#4a546e", "", [], _settings);
+        Bottom = [Settings];
         Sections =
         [
             new("smart", "Smart Scan", "#3a1c78", "#96296f", "One scan finds what you may no longer need.", ["Junk|Temp files, caches and updater leftovers", "Unused apps|Not opened for months, installed twice, or left behind", "Large files|With a reason for each suggestion", "Changes|What grew since your last scan"]) { NeedsScan = true },
-            new("cleanup", "Cleanup", "#0a4238", "#1f6a38", "Temp files, caches and other junk.", ["Safe by default|Anything with a downside starts unticked", "Nothing hidden|See every file before it goes"], _clean) { NeedsScan = true },
-            new("apps", "Applications", "#112f78", "#1b62a2", "Apps you no longer need, and what they leave behind.", ["Not needed?|Not opened for months, or installed twice", "Leftovers|Folders that stayed after an uninstall"], _unused, _allApps, _leftovers, _updates) { NeedsScan = true },
+            new("cleanup", "Cleanup", "#0a4238", "#1f6a38", "Temp files, caches and other junk.", ["Safe by default|Anything with a downside starts unticked", "Nothing hidden|See every file before it goes"], _clean, _system) { NeedsScan = true },
+            new("apps", "Applications", "#112f78", "#1b62a2", "Apps you no longer need, and what they leave behind.", ["Not needed?|Not opened for months, or installed twice", "Leftovers|Folders that stayed after an uninstall"], _unused, _allApps, _leftovers, _broken, _updates, _drivers) { NeedsScan = true },
             new("files", "My Files", "#083f50", "#0e6a6c", "Large, duplicate and forgotten files.", ["Sorted for you|Probably not needed, or your call", "Recycle Bin first|So you can change your mind"], _large, _duplicates, _photos, _screenshots, _downloads, _models, _cloud) { NeedsScan = true },
             new("map", "Storage Map", "#46145e", "#84359b", "See what fills your drives.", ["Bigger blocks use more space|Click one to go inside"], _map) { NeedsScan = true },
-            new("protect", "Protection", "#2b2a7c", "#6446b8", "", [], _security, _extensions),
-            new("perf", "Performance", "#5e2405", "#9c4c0c", "", [], _startup, _memory, _maintenance),
+            new("protect", "Protection", "#2b2a7c", "#6446b8", "", [], _security, _checks, _extensions, _permissions),
+            new("perf", "Performance", "#5e2405", "#9c4c0c", "", [], _startup, _services, _memory, _maintenance),
             new("history", "History", "#262b3d", "#4a546e", "", [], _removed, _tracked, _appChanges, _scans),
-            new("settings", "Settings", "#262b3d", "#4a546e", "", [], _settings),
         ];
         _section = Sections[0];
         LoadHistory(); LoadSettings();
+        if (_back.Last is { } last && (DateTime.UtcNow - last.WhenUtc).TotalHours < 24) Show(last);
     }
 
     public Section[] Sections { get; }
-    Section Find(string key) => Sections.First(s => s.Key == key);
+    /// <summary>Kept apart from the tools, at the bottom of the menu.</summary>
+    public Section Settings { get; }
+    public Section[] Bottom { get; }
+    // Each half of the menu knows only its own entries, so the other half never keeps an old highlight that ignores clicks
+    public Section? TopChoice { get => _section == Settings ? null : _section; set { if (value is not null) Section = value; } }
+    public Section? BottomChoice { get => _section == Settings ? _section : null; set { if (value is not null) Section = value; } }
+    Section Find(string key) => key == "settings" ? Settings : Sections.First(s => s.Key == key);
     public Section Section { get => _section; set { if (value is null || value == _section) return; _section = value; ChangedAll(); _ = OpenedAsync(value); } }
     public void Go(string section, Page? page = null) { var s = Find(section); if (page is not null) s.Page = page; Section = s; }
 

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace PrismCleaner.Core.Safety;
 
 /// <summary>Why something would be removed. Each purpose is only valid in certain places.</summary>
-public enum RemovalPurpose { TempOrCache, UnfinishedDownload, BuildOutput, UserFile, UserFileForGood, Leftover }
+public enum RemovalPurpose { TempOrCache, UnfinishedDownload, BuildOutput, UserFile, UserFileForGood, Leftover, BrowserTrace }
 
 public enum RemovalMode { Permanent, RecycleBin }
 
@@ -90,6 +90,7 @@ public sealed partial class SafetyGuard
 
     static bool Under(string path, string root) => IsAtOrUnder(path, root) && path.Length > Path.TrimEndingDirectorySeparator(root).Length;
 
+    [GeneratedRegex(@"\\(Google\\Chrome|Microsoft\\Edge|BraveSoftware\\Brave-Browser|Vivaldi)\\User Data\\(Default|Profile \d+)\\(Network\\Cookies|Network\\Cookies-journal|History|History-journal|Visited Links)$|\\Mozilla\\Firefox\\Profiles\\[^\\]+\\cookies\.sqlite(-wal|-shm)?$", RegexOptions.IgnoreCase)] private static partial Regex BrowserTraces();
     [GeneratedRegex(@"~\d")] private static partial Regex ShortName();
 
     /// <summary>Rules that depend only on the path. Fast enough to run on every file in a scan.</summary>
@@ -147,6 +148,10 @@ public sealed partial class SafetyGuard
                 if (mode != RemovalMode.RecycleBin) return SafetyVerdict.No("Leftovers go to the Recycle Bin");
                 if (!_leftoverAreas.Any(a => string.Equals(Path.GetDirectoryName(path), a, StringComparison.OrdinalIgnoreCase))) return SafetyVerdict.No("Not an app folder");
                 if (SharedNames.Contains(parts[^1])) return SafetyVerdict.No("Shared by Windows or by several apps");
+                break;
+            case RemovalPurpose.BrowserTrace:
+                // Exactly these files in exactly these places: never sign-ins, bookmarks or anything else beside them
+                if (!_appAreas.Any(a => Under(path, a)) || !BrowserTraces().IsMatch(path)) return SafetyVerdict.No("Not a browser history or cookie file");
                 break;
             default: return SafetyVerdict.No("Unknown reason for removal");
         }

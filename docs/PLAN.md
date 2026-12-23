@@ -111,9 +111,11 @@ PrismCleaner.Tests     unit tests plus tests on throwaway folder trees
 
 Each stage ends with something you can run.
 
-**Progress, 23 December 2026 (version 0.2.0):** every section of the window works, including cleaning, and the installer is built. 134 tests pass, and `tools/check-window.ps1` works through the window on a made-up PC (`tools/make-test-pc.ps1`).
+**Progress, 23 December 2026 (version 0.3.0):** everything in this plan is built, except what was left out on purpose. 149 tests pass, and `tools/check-window.ps1` works through the window on a made-up PC (`tools/make-test-pc.ps1`), including an automatic scan with the window closed.
 
-Not built: "Reinstall to move" with a settings backup, the tray icon, automatic scans, and alerts while the app is closed (low space shows after a scan). Old driver versions are left to Windows' own Temporary files page, which the app links to. Moving installed apps opens Windows Settings.
+Settings sits at the bottom of the left menu, apart from the tools. Automatic scans, the growth alert and the low space alert each have a switch there, and are off at first.
+
+Not tried on a real PC yet: removing old drivers or a previous Windows installation, installing drivers, moving an app through winget, removing Store apps, and changing services.
 
 The real Recycle Bin was tested with one small file (sent, found, restored; nothing else in the bin changed).
 

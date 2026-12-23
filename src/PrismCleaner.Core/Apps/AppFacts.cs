@@ -14,15 +14,20 @@ public sealed partial record AppFacts
     public required IReadOnlyList<InstalledApp> Installed { get; init; }
     /// <summary>Apps this program saw installed earlier that are gone now.</summary>
     public IReadOnlyList<InstalledApp> Removed { get; init; } = [];
+    /// <summary>What install tracking saw each app add, by app id.</summary>
+    public IReadOnlyDictionary<string, List<Trace>> Traces { get; init; } = new Dictionary<string, List<Trace>>();
+    /// <summary>False if Windows did not say which Store apps are installed.</summary>
+    public bool StoreKnown { get; init; }
     public IReadOnlyList<string> StorePackages { get; init; } = [];
     /// <summary>Paths mentioned by running programs, services, shortcuts, scheduled tasks and startup entries.</summary>
     public IReadOnlyList<string> UsedPaths { get; init; } = [];
     /// <summary>When each program was last opened, by lower-case path or shortcut name.</summary>
     public IReadOnlyDictionary<string, DateTime> LastOpened { get; init; } = new Dictionary<string, DateTime>();
 
-    public static AppFacts FromSystem(KnownPaths known, IReadOnlyList<InstalledApp> removed) => new()
+    public static AppFacts FromSystem(KnownPaths known, IReadOnlyList<InstalledApp> removed) => FromSystem(known, removed, StoreApps.Read(default));
+    static AppFacts FromSystem(KnownPaths known, IReadOnlyList<InstalledApp> removed, List<InstalledApp>? store) => new()
     {
-        Installed = AppInventory.Read(), Removed = removed, StorePackages = ReadStorePackages(), UsedPaths = ReadUsedPaths(known), LastOpened = ReadLastOpened(known),
+        Installed = [.. AppInventory.Read(), .. store ?? []], StoreKnown = store is not null, Removed = removed, StorePackages = ReadStorePackages(), UsedPaths = ReadUsedPaths(known), LastOpened = ReadLastOpened(known),
     };
 
     static List<string> ReadStorePackages()
@@ -44,9 +49,7 @@ public sealed partial record AppFacts
         var all = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
         foreach (var m in menus.Where(Directory.Exists))
             foreach (var l in Directory.EnumerateFiles(m, "*.lnk", all)) try { used.AddRange(PathsIn(File.ReadAllBytes(l))); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        var tasks = Path.Combine(known.Windows, @"System32\Tasks");
-        if (Directory.Exists(tasks))
-            foreach (var t in Directory.EnumerateFiles(tasks, "*", all)) try { used.AddRange(CommandPathImpl().Matches(File.ReadAllText(t)).Select(m => m.Groups[1].Value)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        foreach (var (_, xml) in new Tools.WindowsTasks().Read()) used.AddRange(CommandPathImpl().Matches(xml).Select(m => m.Groups[1].Value));
         return used.Select(u => Environment.ExpandEnvironmentVariables(u).Trim('"').Replace(@"\??\", "")).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 

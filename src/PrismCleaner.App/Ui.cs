@@ -45,6 +45,12 @@ public sealed class Row : Notifies
     public bool HasDetail => Detail != "";
     public bool HasTag => Tag != "";
     public bool HasWarning => On && Warning != "";
+    /// <summary>Set for settings that are simply on or off.</summary>
+    public Action<bool>? Switch { get; init; }
+    bool _switched;
+    public bool SwitchStart { init => _switched = value; }
+    public bool Switched { get => _switched; set { if (_switched == value) return; _switched = value; Changed(); Switch?.Invoke(value); } }
+    public bool HasSwitch => Switch is not null;
     public bool HasMain => Main is not null;
     public bool HasMore => More.Count > 0;
     public string MainName => $"{Main?.Label}: {Title}";

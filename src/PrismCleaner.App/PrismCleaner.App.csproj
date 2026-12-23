@@ -3,6 +3,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- Only for the icon by the clock -->
+    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>PrismCleaner</AssemblyName>
     <RootNamespace>PrismCleaner.App</RootNamespace>
     <ApplicationIcon>..\..\assets\prism-cleaner.ico</ApplicationIcon>
@@ -10,6 +12,8 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
     <ProjectReference Include="..\PrismCleaner.Core\PrismCleaner.Core.csproj" />
     <ProjectReference Include="..\PrismCleaner.Elevated\PrismCleaner.Elevated.csproj" />
     <Resource Include="..\..\assets\prism-cleaner.ico" Link="prism-cleaner.ico" />

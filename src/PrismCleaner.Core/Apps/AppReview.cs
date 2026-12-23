@@ -6,7 +6,7 @@ using PrismCleaner.Core.Scanning;
 
 namespace PrismCleaner.Core.Apps;
 
-public sealed record AppRow(InstalledApp App, DateTime? LastOpened, string Why);
+public sealed record AppRow(InstalledApp App, DateTime? LastOpened, string Why, bool Unwanted = false);
 
 public enum LeftoverStrength { Strong, Possible, MayHoldYourFiles }
 public sealed record Leftover(string Path, long Bytes, int Files, LeftoverStrength Strength, IReadOnlyList<string> Reasons, DateTime TouchedUtc);
@@ -21,13 +21,20 @@ public static partial class AppReview
         var twice = facts.Installed.GroupBy(a => Plain(a.Name)).Where(g => g.Key.Length > 2 && g.Select(a => a.Location.ToLowerInvariant()).Where(l => l != "").Distinct().Count() > 1).SelectMany(g => g).ToHashSet();
         return facts.Installed.Select(a =>
         {
-            DateTime? last = null;
+            DateTime? last = null; var family = StoreApps.Family(a).ToLowerInvariant();
             foreach (var (name, when) in facts.LastOpened)
-                if (((a.Location.Length > 3 && SafetyGuard.IsAtOrUnder(name, a.Location)) || (!name.Contains('\\') && AppOwnership.Simplify(name) == Plain(a.Name))) && (last is null || when > last)) last = when;
+                if (((family != "" && name.StartsWith(family + "!", StringComparison.Ordinal)) || (a.Location.Length > 3 && SafetyGuard.IsAtOrUnder(name, a.Location)) || (!name.Contains('\\') && AppOwnership.Simplify(name) == Plain(a.Name))) && (last is null || when > last)) last = when;
             var why = twice.Contains(a) ? "Installed in two places" : last is { } l && (nowUtc - l).TotalDays > unusedDays ? $"Not opened for {(nowUtc - l).TotalDays / 30.4:0} months" : "";
-            return new AppRow(a, last, why);
+            var extra = Extra(a); return new AppRow(a, last, extra != "" ? extra : why, extra != "" && !extra.StartsWith("Trial", StringComparison.Ordinal));
         }).OrderByDescending(r => r.App.Bytes).ToList();
     }
+
+    // Short on purpose: only names that security companies widely list as bundled extras
+    static readonly string[] Bundled = ["Web Companion", "Wave Browser", "OneLaunch", "WebDiscover", "Segurazo", "SAntivirus", "ByteFence", "Search Protect", "Conduit", "Babylon", "SlimCleaner", "DriverUpdate", "WebNavigator", "OneSafe"];
+    /// <summary>Toolbars, bundled extras and trials.</summary>
+    public static string Extra(InstalledApp a) =>
+        Regex.IsMatch(a.Name, @"\btoolbar\b", RegexOptions.IgnoreCase) ? "Browser toolbar" : Bundled.Any(b => Regex.IsMatch(a.Name, $@"\b{Regex.Escape(b)}\b", RegexOptions.IgnoreCase)) ? "Often comes along with other installs" :
+        Regex.IsMatch(a.Name, @"\btrial\b", RegexOptions.IgnoreCase) ? "Trial version" : a.Publisher.Contains("WildTangent", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(a.Name, @"^(McAfee (LiveSafe|Total Protection|Personal Security)|Norton (360|Security))", RegexOptions.IgnoreCase) ? "Trial that often comes with new PCs, unless you pay for it" : "";
 
     /// <summary>Splits a registered uninstall command into the program and its arguments.</summary>
     public static (string Program, string Arguments)? ParseCommand(string command, Func<string, bool> exists)
@@ -62,6 +69,8 @@ public sealed class LeftoverFinder(KnownPaths known, AppFacts facts, DateTime no
     static readonly string[] OwnFileTypes = [".docx", ".xlsx", ".pptx", ".pdf", ".psd", ".sav", ".save", ".jpg", ".png", ".mp4", ".mp3", ".wav", ".blend", ".sln", ".als", ".flp", ".ess", ".fos"];
     static readonly HashSet<string> TooCommon = ["the", "and", "for", "app", "inc", "llc", "ltd", "gmbh", "corp", "corporation", "software", "technologies", "technology", "studio", "studios", "company", "limited", "games", "entertainment", "systems", "desktop", "launcher", "client", "update", "updater", "tools", "setup", "version", "edition", "windows", "microsoft", "x64", "x86", "bit", "co", "labs", "group", "team", "project", "foundation", "international", "digital", "media", "interactive", "free", "pro"];
 
+    public static string[] Areas(KnownPaths known) => [known.Local, known.LocalLow, known.Roaming, Path.Combine(known.Local, "Programs"), .. known.ProgramFiles, known.ProgramData];
+
     static IEnumerable<string> Words(string s) => Regex.Split(Regex.Replace(s, "([a-z])([A-Z])", "$1 $2"), "[^A-Za-z0-9]+").Select(w => w.ToLowerInvariant()).Where(w => w.Length >= 3 && !w.All(char.IsDigit) && !TooCommon.Contains(w));
 
     public List<Leftover> Find(InstalledApp? justRemoved = null)
@@ -71,9 +80,9 @@ public sealed class LeftoverFinder(KnownPaths known, AppFacts facts, DateTime no
         var plain = names.Select(AppOwnership.Simplify).Where(n => n.Length >= 3).ToHashSet();
         var words = names.SelectMany(Words).Concat(facts.UsedPaths.SelectMany(p => p.Split('\\').Skip(1)).SelectMany(Words)).ToHashSet();
         var removed = justRemoved is null ? facts.Removed : facts.Removed.Append(justRemoved).ToList();
-        string[] areas = [known.Local, known.LocalLow, known.Roaming, Path.Combine(known.Local, "Programs"), .. known.ProgramFiles, known.ProgramData];
+        bool Traced(InstalledApp a, string folder) => facts.Traces.TryGetValue(a.Id, out var t) && t.Any(x => x.Kind == TraceKind.Folder && x.Name.Equals(folder, StringComparison.OrdinalIgnoreCase));
 
-        foreach (var area in areas.Where(Directory.Exists))
+        foreach (var area in Areas(known).Where(Directory.Exists))
             foreach (var folder in walker.Children(area).Folders)
             {
                 cancel.ThrowIfCancellationRequested();
@@ -83,7 +92,8 @@ public sealed class LeftoverFinder(KnownPaths known, AppFacts facts, DateTime no
                 if (facts.Installed.Any(a => a.Location.Length > 3 && (SafetyGuard.IsAtOrUnder(a.Location, folder) || SafetyGuard.IsAtOrUnder(folder, a.Location)))) continue;
                 if (facts.UsedPaths.Any(p => p.Contains(folder + "\\", StringComparison.OrdinalIgnoreCase))) continue;
                 var simple = AppOwnership.Simplify(name);
-                var past = removed.FirstOrDefault(r => (r.Location.Length > 3 && SafetyGuard.IsAtOrUnder(r.Location, folder) && !r.Location.Equals(area, StringComparison.OrdinalIgnoreCase)) || SameApp(simple, r.Name));
+                var past = removed.FirstOrDefault(r => (r.Location.Length > 3 && SafetyGuard.IsAtOrUnder(r.Location, folder) && !r.Location.Equals(area, StringComparison.OrdinalIgnoreCase)) || SameApp(simple, r.Name) || Traced(r, folder));
+                if (facts.Installed.Any(a => Traced(a, folder))) continue;
                 if (facts.Installed.Any(a => SameApp(simple, a.Name)) || plain.Contains(simple)) continue;
                 // A shared word such as a publisher name keeps the folder, unless we saw this exact app being removed
                 if (past is null && (simple.Length < 3 || Words(name).Any(words.Contains) || plain.Any(n => n.Length >= 5 && simple.Length >= 5 && (n.Contains(simple) || simple.Contains(n))))) continue;
@@ -101,7 +111,7 @@ public sealed class LeftoverFinder(KnownPaths known, AppFacts facts, DateTime no
                 if (past is null && quiet < 180) continue;
                 var reasons = new List<string>();
                 if (past is not null) reasons.Add($"{past.Name} was uninstalled");
-                reasons.Add("No installed app, startup entry, service or shortcut uses it");
+                reasons.Add("No installed app, startup entry, service, task or shortcut uses it");
                 reasons.Add(quiet < 2 ? "Last changed in the last two days" : quiet < 60 ? $"Not changed for {quiet:0} days" : $"Not changed for {quiet / 30.4:0} months");
                 if (programs > 0 && past is null) reasons.Add("It still contains a program, so check that you do not start it by hand");
                 if (own) reasons.Add("It contains saves or documents that may be yours");
@@ -110,7 +120,7 @@ public sealed class LeftoverFinder(KnownPaths known, AppFacts facts, DateTime no
         return found.OrderBy(l => l.Strength).ThenByDescending(l => l.Bytes).ToList();
     }
 
-    static bool SameApp(string folder, string app)
+    internal static bool SameApp(string folder, string app)
     {
         var a = AppOwnership.Simplify(Regex.Replace(app, @"\s+v?\d+(\.\d+)*.*$|\s*\(.*\)", ""));
         return a.Length >= 3 && folder.Length >= 3 && (a == folder || AppOwnership.Simplify(app) == folder);

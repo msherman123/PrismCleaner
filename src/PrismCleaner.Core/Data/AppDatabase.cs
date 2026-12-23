@@ -1,14 +1,15 @@
 using Microsoft.Data.Sqlite;
+using PrismCleaner.Core.Apps;
 using PrismCleaner.Core.Cleanup;
 
 namespace PrismCleaner.Core.Data;
 
 public sealed record ScanRecord(long Id, DateTime StartedUtc, double Seconds, long SafeBytes, long ReviewBytes, int UnreadableFolders);
-public sealed record AppChange(string Name, string Publisher, DateTime WhenUtc, bool Removed);
+public sealed record AppChange(string Name, string Publisher, DateTime WhenUtc, bool Removed, string Id = "");
 public enum TrackMode { Track, AlwaysKeep }
 public sealed record TrackedItem(string Path, string Label, TrackMode Mode, DateTime AddedUtc, long FirstBytes, long LastBytes);
 public sealed record Removal(long Id, DateTime WhenUtc, string What, long Bytes, int Files, int Skipped, RemovalKind Kind);
-public enum RemovalKind { Gone, Bin, Moved, Uninstalled, Setting }
+public enum RemovalKind { Gone, Bin, Moved, Uninstalled, Setting, Entry, Backup }
 public sealed record RemovedFile(string Path, long Bytes, string MovedTo);
 
 /// <summary>History and tracking, kept in one file on this PC and never sent anywhere.</summary>
@@ -33,6 +34,10 @@ public sealed class AppDatabase : IDisposable
         ALTER TABLE removal_files ADD COLUMN moved_to TEXT NOT NULL DEFAULT '';
         CREATE TABLE scan_folders(scan INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE, path TEXT NOT NULL COLLATE NOCASE, bytes INTEGER NOT NULL, PRIMARY KEY(scan, path)) WITHOUT ROWID;
         CREATE TABLE settings(name TEXT PRIMARY KEY, value TEXT NOT NULL);
+        """,
+        """
+        CREATE TABLE places(kind INTEGER NOT NULL, name TEXT NOT NULL COLLATE NOCASE, PRIMARY KEY(kind, name)) WITHOUT ROWID;
+        CREATE TABLE app_traces(app TEXT NOT NULL, kind INTEGER NOT NULL, name TEXT NOT NULL COLLATE NOCASE, target TEXT NOT NULL, PRIMARY KEY(app, kind, name)) WITHOUT ROWID;
         """,
     ];
 
@@ -87,7 +92,7 @@ public sealed class AppDatabase : IDisposable
     }
 
     /// <summary>Compares installed apps with the last look, and records the date anything appeared or went away.</summary>
-    public void SaveApps(IReadOnlyCollection<InstalledApp> apps, DateTime nowUtc)
+    public void SaveApps(IReadOnlyCollection<InstalledApp> apps, DateTime nowUtc, bool storeKnown = true)
     {
         lock (_lock)
         {
@@ -97,20 +102,45 @@ public sealed class AppDatabase : IDisposable
             var now = Ticks(nowUtc);
             // Apps found on the very first look were there already, so they are not "new installs"
             var baseline = Scalar("SELECT COUNT(*) FROM apps", t) == 0 ? 1 : 0;
+            // Store apps were not listed by older versions, so their first look counts separately
+            var storeBaseline = Scalar("SELECT COUNT(*) FROM apps WHERE id LIKE 'Store\\%'", t) == 0 ? 1 : 0;
             foreach (var a in apps)
                 Run("""
                     INSERT INTO apps VALUES($0,$1,$2,$3,$4,$5,$5,NULL,$6)
                     ON CONFLICT(id) DO UPDATE SET name=$1, publisher=$2, version=$3, location=CASE WHEN $4='' THEN location ELSE $4 END, last_seen=$5,
                       first_seen=CASE WHEN removed IS NULL THEN first_seen ELSE $5 END, baseline=CASE WHEN removed IS NULL THEN baseline ELSE 0 END, removed=NULL
-                    """, t, a.Id, a.Name, a.Publisher, a.Version, a.Location, now, baseline);
-            Run("UPDATE apps SET removed=$0 WHERE removed IS NULL AND last_seen<$0", t, now);
+                    """, t, a.Id, a.Name, a.Publisher, a.Version, a.Location, now, a.Id.StartsWith("Store\\", StringComparison.Ordinal) ? storeBaseline : baseline);
+            Run("UPDATE apps SET removed=$0 WHERE removed IS NULL AND last_seen<$0" + (storeKnown ? "" : " AND id NOT LIKE 'Store\\%'"), t, now);
             t.Commit();
         }
     }
 
     public List<AppChange> AppChanges() => Query("""
-        SELECT name,publisher,first_seen w,0 FROM apps WHERE baseline=0 AND removed IS NULL UNION ALL SELECT name,publisher,removed,1 FROM apps WHERE removed IS NOT NULL ORDER BY w DESC
-        """, r => new AppChange(r.GetString(0), r.GetString(1), Date(r.GetInt64(2)), r.GetInt64(3) == 1));
+        SELECT name,publisher,first_seen w,0,id FROM apps WHERE baseline=0 AND removed IS NULL UNION ALL SELECT name,publisher,removed,1,id FROM apps WHERE removed IS NOT NULL ORDER BY w DESC
+        """, r => new AppChange(r.GetString(0), r.GetString(1), Date(r.GetInt64(2)), r.GetInt64(3) == 1, r.GetString(4)));
+
+    /// <summary>Remembers what is on the PC now and returns what was not there last time. The first look returns nothing.</summary>
+    public List<Trace> SavePlaces(IReadOnlyList<Trace> now)
+    {
+        lock (_lock)
+        {
+            using var t = _db.BeginTransaction();
+            var before = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var c = Command("SELECT kind,name FROM places", t, [])) using (var r = c.ExecuteReader()) while (r.Read()) before.Add(r.GetInt64(0) + "|" + r.GetString(1));
+            string Key(Trace p) => (int)p.Kind + "|" + p.Name;
+            var fresh = now.Where(p => !before.Contains(Key(p))).ToList(); var here = now.Select(Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in fresh) Run("INSERT OR IGNORE INTO places VALUES($0,$1)", t, (int)p.Kind, p.Name);
+            foreach (var gone in before.Where(b => !here.Contains(b))) { var s = gone.Split('|', 2); Run("DELETE FROM places WHERE kind=$0 AND name=$1", t, int.Parse(s[0]), s[1]); }
+            t.Commit(); return before.Count == 0 ? [] : fresh;
+        }
+    }
+
+    public void AddTraces(IEnumerable<(string AppId, Trace Trace)> traces) { lock (_lock) foreach (var (a, p) in traces) Run("INSERT OR IGNORE INTO app_traces VALUES($0,$1,$2,$3)", null, a, (int)p.Kind, p.Name, p.Target); }
+
+    public Dictionary<string, List<Trace>> Traces() => Query("SELECT app,kind,name,target FROM app_traces", r => (App: r.GetString(0), Trace: new Trace((TraceKind)r.GetInt32(1), r.GetString(2), r.GetString(3)))).GroupBy(x => x.App).ToDictionary(g => g.Key, g => g.Select(x => x.Trace).ToList());
+
+    /// <summary>Apps first seen after the given date, leaving out those that were there on the very first look.</summary>
+    public HashSet<string> NewSince(DateTime utc) => Query("SELECT id FROM apps WHERE baseline=0 AND removed IS NULL AND first_seen>=$0", r => r.GetString(0), Ticks(utc)).ToHashSet();
 
     /// <summary>Apps seen on this PC before that are not installed any more.</summary>
     public List<InstalledApp> RemovedApps() => Query("SELECT id,name,publisher,version,location FROM apps WHERE removed IS NOT NULL", r => new InstalledApp(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4)));

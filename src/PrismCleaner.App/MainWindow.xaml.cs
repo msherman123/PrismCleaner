@@ -15,13 +15,15 @@ public partial class MainWindow : Window
 {
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
-    readonly ViewModel _vm = new();
+    readonly ViewModel _vm;
+    public bool IsBusy => _vm.IsBusy;
     IInputElement? _before;
     bool _spinning;
     Section? _painted;
 
-    public MainWindow()
+    public MainWindow(Machine pc, Background background)
     {
+        _vm = new(pc, background);
         InitializeComponent();
         DataContext = _vm;
         SizeChanged += (_, e) => _vm.Narrow = e.NewSize.Width < 820;

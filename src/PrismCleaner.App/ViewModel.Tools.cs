@@ -1,5 +1,6 @@
 using System.IO;
 using PrismCleaner.Core;
+using PrismCleaner.Core.Apps;
 using PrismCleaner.Core.Data;
 using PrismCleaner.Core.Removal;
 using PrismCleaner.Core.Tools;
@@ -11,7 +12,7 @@ public sealed partial class ViewModel
     void BuildToolPages()
     {
         _security = new("Security", "Microsoft Defender does the protecting. This shows how it is doing.");
-        _extensions = new("Browser extensions", "Add-ons in Chrome, Edge, Brave and Vivaldi. Remove any you do not recognize, from the browser's own Extensions page.") { EmptyText = "No extensions found." };
+        _extensions = new("Browser extensions", "Add-ons in Chrome, Edge, Firefox, Brave and Vivaldi. Remove any you do not recognize, from the browser's own Extensions page.") { EmptyText = "No extensions found." };
         _startup = new("Startup apps", "These start when you sign in. Turning one off does not uninstall it.") { EmptyText = "No startup apps." };
         _memory = new("Memory", "Apps using the most memory now.") { NoticeWarns = false, NoticeText = () => { var (t, f) = SystemTools.Memory(); return $"{Sizes.Format(t - f)} of {Sizes.Format(t)} in use."; }, Buttons = [new("Refresh", LoadMemory), new("Free up memory", FreeMemoryAsync)] };
         _maintenance = new("Maintenance", "Run these when something is not working, not as a routine.");
@@ -24,10 +25,10 @@ public sealed partial class ViewModel
 
     async Task OpenedAsync(Section s)
     {
-        if (s.Key == "perf" && !_startup.Ready) { LoadStartup(); LoadMemory(); LoadMaintenance(); }
+        if (s.Key == "perf" && !_startup.Ready) { LoadStartup(); LoadServices(); LoadMemory(); LoadMaintenance(); }
         if (s.Key == "protect" && !_security.Ready) await BusyAsync("Asking Microsoft Defender", async (_, cancel) =>
         {
-            var d = await _pc.Defender(cancel); var ext = await Task.Run(() => SystemTools.Extensions(_pc.Known), cancel); var unsigned = await Task.Run(() => _pc.Startup.Read().Where(e => e.Signed == false).ToList(), cancel);
+            var d = await _pc.Defender(cancel); var ext = await Task.Run(() => SystemTools.Extensions(_pc.Known), cancel); var unsigned = await Task.Run(() => _pc.Startup.Read().Where(e => e.Signed == false).ToList(), cancel); LoadChecks();
             Row R(string t, string n, string tag, bool good, Act? a = null) => new() { Title = t, Note = n, Tag = tag, TagIsGood = good, Main = a };
             var windows = new Act("Open Windows Security", () => OpenLink("windowsdefender:"));
             _security.Fill(("Microsoft Defender", "", d is null ? [R("Status not available", "Another antivirus may be in charge.", "", false, windows)] :
@@ -65,7 +66,7 @@ public sealed partial class ViewModel
             R("Make a restore point", "A way back for Windows settings before a big change. Windows makes at most one a day.", () => AdminAsync("Making a restore point", AdminJobs.RestorePoint)),
             R("Check and repair Windows files", "For crashes and features that stopped working. Can take 30 minutes or more.", () => AdminAsync("Checking Windows files", AdminJobs.RepairWindows)),
             R("Clear old Windows update files", "Frees space held by replaced updates. Can take several minutes.", () => AdminAsync("Clearing old update files", AdminJobs.TidyComponents)),
-            new Row { Title = "Old driver versions and previous Windows installations", Note = "Windows removes these safely itself, under Temporary files. Look for Device driver packages.", Main = new("Open Windows Settings", () => OpenLink("ms-settings:storagesense")) },
+            new Row { Title = "Old driver versions and previous Windows installations", Note = "These are under Cleanup.", Main = new("Open", () => Go("cleanup", _system)) },
         ]));
     }
     async Task AdminAsync(string doing, string job) { string? a = null; if (await BusyAsync(doing, async (p, _) => a = await _pc.Admin(job, "", p), false)) await TellAsync(a is null ? "Not started" : "Finished", a ?? "Permission was not given."); }
@@ -76,12 +77,19 @@ public sealed partial class ViewModel
         _removed.Fill(("", "", _db.Removals().Select(r => new Row
         {
             Title = r.What, Note = When(r.WhenUtc), Detail = (r.Kind is RemovalKind.Gone or RemovalKind.Bin ? N(r.Files, "item") : "") + (r.Skipped > 0 ? $", {r.Skipped:N0} left alone" : ""), Bytes = r.Bytes, Tag = r.Kind == RemovalKind.Bin ? "In Recycle Bin" : r.Kind == RemovalKind.Moved ? "Moved" : "", TagIsGood = true,
-            Main = r.Kind == RemovalKind.Bin ? new("Restore", () => RestoreAsync(r)) : r.Kind == RemovalKind.Moved ? new("Move back", () => MoveBackAsync(r)) : r.Files > 0 && r.Kind == RemovalKind.Gone ? new("Show files", () => ShowFiles(r.What, _db.RemovedFiles(r.Id).Select(f => (f.Path, f.Bytes)))) : null,
+            Main = r.Kind == RemovalKind.Bin ? new("Restore", () => RestoreAsync(r)) : r.Kind == RemovalKind.Moved ? new("Move back", () => MoveBackAsync(r)) : r.Kind == RemovalKind.Entry ? new("Put back", () => RestoreEntryAsync(r)) : r.Kind == RemovalKind.Backup ? new("Put settings back", () => RestoreBackupAsync(r)) : r.Files > 0 && r.Kind == RemovalKind.Gone ? new("Show files", () => ShowFiles(r.What, _db.RemovedFiles(r.Id).Select(f => (f.Path, f.Bytes)))) : null,
             More = r.Kind == RemovalKind.Bin ? [new("Show files", () => ShowFiles(r.What, _db.RemovedFiles(r.Id).Select(f => (f.Path, f.Bytes))))] : [],
         })));
         _tracked.Fill(("", "", _db.Tracked().Where(t => t.Mode == TrackMode.Track).Select(t => new Row
         { Title = t.Label, Note = t.Path, Detail = $"Tracked since {t.AddedUtc.ToLocalTime():d MMMM yyyy}. " + (t.LastBytes == 0 ? "Not found at the last scan" : t.LastBytes == t.FirstBytes ? "Same size since then" : $"{(t.LastBytes > t.FirstBytes ? "Grew" : "Shrank")} by {Sizes.Format(Math.Abs(t.LastBytes - t.FirstBytes))}"), Bytes = t.LastBytes, Main = new("Stop tracking", () => { _db.Untrack(t.Path); LoadHistory(); }) })));
-        _appChanges.Fill(("", "", _db.AppChanges().Take(100).Select(a => new Row { Title = a.Name, Note = a.Publisher, Detail = "Noticed " + When(a.WhenUtc), Tag = a.Removed ? "Uninstalled" : "New", TagIsGood = !a.Removed })));
+        var changes = _db.AppChanges(); var traces = _db.Traces();
+        string Came(AppChange a)
+        {
+            var with = changes.Where(b => !b.Removed && b.WhenUtc == a.WhenUtc && b.Id != a.Id).Select(b => b.Name).ToList();
+            return a.Removed ? "" : (traces.GetValueOrDefault(a.Id) is { Count: > 0 } t ? ". Added " + AppTraces.Describe(t) : "") + (with.Count is > 0 and < 6 ? ". Arrived together with " + string.Join(", ", with) : "");
+        }
+        _appChanges.Fill(("", "", changes.Take(100).Select(a => new Row { Title = a.Name, Note = a.Publisher, Detail = "Noticed " + When(a.WhenUtc) + Came(a),
+            Main = !a.Removed && traces.GetValueOrDefault(a.Id) is { Count: > 0 } all ? new("Show what it added", () => TellAsync("Added with " + a.Name, all.Select(x => $"{x.Kind}: {x.Name.Split('|')[^1]}").Take(40).ToArray())) : null, Tag = a.Removed ? "Uninstalled" : "New", TagIsGood = !a.Removed })));
         var scans = _db.Scans(); _scans.Fill(("", "", scans.Select(s => new Row { Title = When(s.StartedUtc), Note = $"{Sizes.Format(s.SafeBytes)} looked safe to clean", Detail = $"{Sizes.Format(s.ReviewBytes)} to review" })));
         ChangeTitle = scans.Count > 1 ? "Since your last scan, " + When(scans[1].StartedUtc) : "Changes";
         if (scans.Count < 2) ChangeLines = [new("Your next scan will show what grew since this one.")];
@@ -122,7 +130,7 @@ public sealed partial class ViewModel
     {
         Act Next(string name, string now, string[] choices) => new("Change", () => { _db.SetSetting(name, choices[(Array.IndexOf(choices, now) + 1) % choices.Length]); LoadSettings(); });
         string mb = _db.Setting("large-mb", "500"), months = _db.Setting("unused-months", "6");
-        _settings.Fill(("Scanning", "Used from the next scan on.", [
+        _settings.Fill(("Automatic", "While either of these is on, Prism Cleaner starts with Windows and stays as an icon by the clock.", AutoRows()), ("Scanning", "Used from the next scan on.", [
                 new Row { Title = "A file counts as large from", SizeText = Sizes.Format(long.Parse(mb) << 20), Main = Next("large-mb", mb, ["100", "250", "500", "1024"]) },
                 new Row { Title = "An app counts as unused after", SizeText = months + " months", Main = Next("unused-months", months, ["3", "6", "12", "24"]) }]),
             ("Always keep", "These are never suggested.", _db.Tracked().Where(t => t.Mode == TrackMode.AlwaysKeep).Select(t => new Row { Title = t.Label, Note = t.Path, Main = new("Remove from list", () => { _db.Untrack(t.Path); LoadKeep(); LoadSettings(); }) })),

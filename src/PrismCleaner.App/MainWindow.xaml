@@ -2,6 +2,17 @@
         Title="Prism Cleaner" Icon="prism-cleaner.ico" Width="1080" Height="740" MinWidth="560" MinHeight="460" WindowStartupLocation="CenterScreen"
         Background="{Binding Background}" Foreground="White" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
   <Window.Resources>
+    <Style x:Key="MenuItem" TargetType="ListBoxItem">
+          <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/><Setter Property="ToolTip" Value="{Binding Name}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Margin" Value="0,1"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="b" CornerRadius="6" Height="44" Padding="10,0" Background="Transparent">
+              <StackPanel Orientation="Horizontal"><Image Source="{Binding Icon}" Width="28" Height="28"/>
+                <TextBlock Text="{Binding Name}" Foreground="White" FontSize="15" Margin="12,0,0,0" Width="126" VerticalAlignment="Center" Visibility="{Binding DataContext.Wide, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource Show}}"/></StackPanel></Border>
+            <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value=".7"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Hover}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#38FFFFFF"/></Trigger></ControlTemplate.Triggers>
+          </ControlTemplate></Setter.Value></Setter></Style>
+    <!-- Windows' own look turns a switched-off list white, and the menu is off while a scan runs -->
+    <Style x:Key="Menu" TargetType="ListBox"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="White"/><Setter Property="ItemContainerStyle" Value="{StaticResource MenuItem}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox"><Border x:Name="b" Padding="{TemplateBinding Padding}"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"><ItemsPresenter/></ScrollViewer></Border></ControlTemplate></Setter.Value></Setter></Style>
     <Style x:Key="Tab" TargetType="ListBoxItem"><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Margin" Value="0,0,6,6"/><Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="b" CornerRadius="15" Padding="14,6" Background="{StaticResource Hover}"><TextBlock x:Name="t" Text="{Binding Name}" Foreground="White"/></Border>
         <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="White"/><Setter TargetName="t" Property="Foreground" Value="{StaticResource Ink}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
@@ -16,6 +27,7 @@
           <TextBlock Text="{Binding Note}" Style="{StaticResource Note}" FontSize="13" Visibility="{Binding HasNote, Converter={StaticResource Show}}"/><TextBlock Text="{Binding Detail}" Style="{StaticResource Note}" FontSize="13" Visibility="{Binding HasDetail, Converter={StaticResource Show}}"/>
           <Border Style="{StaticResource WarnBox}" Margin="0,6,0,2" Padding="10,6" Visibility="{Binding HasWarning, Converter={StaticResource Show}}"><TextBlock Text="{Binding Warning}" TextWrapping="Wrap"/></Border></StackPanel>
         <TextBlock Grid.Column="2" Text="{Binding Size}" FontWeight="SemiBold" FontSize="15" MinWidth="66" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
+        <CheckBox Grid.Column="3" Style="{StaticResource Switch}" IsChecked="{Binding Switched}" Visibility="{Binding HasSwitch, Converter={StaticResource Show}}" AutomationProperties.Name="{Binding Title}" VerticalAlignment="Center"/>
         <Button Grid.Column="3" Content="{Binding Main.Label}" Visibility="{Binding HasMain, Converter={StaticResource Show}}" AutomationProperties.Name="{Binding MainName}" VerticalAlignment="Center" Click="Main_Click"/>
         <Button Grid.Column="4" Content="More" Visibility="{Binding HasMore, Converter={StaticResource Show}}" AutomationProperties.Name="{Binding MoreName}" VerticalAlignment="Center" Margin="6,0,0,0" Click="More_Click"/>
       </Grid></Border>
@@ -25,16 +37,11 @@
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <Border Background="#47000000">
-      <ListBox x:Name="Nav" IsEnabled="{Binding Idle}" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" Background="Transparent" BorderThickness="0" Padding="8,12" Foreground="White" AutomationProperties.Name="Sections" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
-          <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/><Setter Property="ToolTip" Value="{Binding Name}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Margin" Value="0,1"/>
-          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="b" CornerRadius="6" Height="44" Padding="10,0" Background="Transparent">
-              <StackPanel Orientation="Horizontal"><Image Source="{Binding Icon}" Width="28" Height="28"/>
-                <TextBlock Text="{Binding Name}" FontSize="15" Margin="12,0,0,0" Width="126" VerticalAlignment="Center" Visibility="{Binding DataContext.Wide, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource Show}}"/></StackPanel></Border>
-            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Hover}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#38FFFFFF"/></Trigger></ControlTemplate.Triggers>
-          </ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
-      </ListBox>
+      <DockPanel>
+        <!-- Settings sits at the bottom, apart from the tools -->
+        <ListBox DockPanel.Dock="Bottom" Style="{StaticResource Menu}" Padding="8,8,8,12" IsEnabled="{Binding Idle}" ItemsSource="{Binding Bottom}" SelectedItem="{Binding BottomChoice}" AutomationProperties.Name="Settings and more"/>
+        <ListBox x:Name="Nav" Style="{StaticResource Menu}" Padding="8,12,8,0" IsEnabled="{Binding Idle}" ItemsSource="{Binding Sections}" SelectedItem="{Binding TopChoice}" AutomationProperties.Name="Sections"/>
+      </DockPanel>
     </Border>
 
     <!-- Start page -->
@@ -94,6 +101,8 @@
       <StackPanel Grid.Row="1" VerticalAlignment="Center" Visibility="{Binding Section.Page.ShowFind, Converter={StaticResource Show}, FallbackValue=Collapsed}"><Button Content="{Binding Section.Page.Find.Label}" Style="{StaticResource Primary}" HorizontalAlignment="Center" Click="Find_Click"/><TextBlock Text="This can take a few minutes." Style="{StaticResource Note}" TextAlignment="Center" Margin="0,12,0,0"/></StackPanel>
       <TextBlock Grid.Row="1" Text="{Binding Section.Page.EmptyText}" FontSize="16" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" Margin="40" Visibility="{Binding Section.Page.ShowEmpty, Converter={StaticResource Show}, FallbackValue=Collapsed}"/>
       <ItemsControl x:Name="List" Grid.Row="1" ItemsSource="{Binding Section.Page.Items}" Focusable="False" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel">
+        <!-- An empty list would still catch the mouse and block the button behind it -->
+        <ItemsControl.Style><Style TargetType="ItemsControl"><Style.Triggers><Trigger Property="HasItems" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></ItemsControl.Style>
         <ItemsControl.Template><ControlTemplate TargetType="ItemsControl"><ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter MaxWidth="900" Margin="28,0,28,14"/></ScrollViewer></ControlTemplate></ItemsControl.Template>
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
       <Border Grid.Row="2" Background="#47000000" Padding="28,14" Visibility="{Binding Section.Page.ShowFooter, Converter={StaticResource Show}, FallbackValue=Collapsed}"><DockPanel MaxWidth="900"><Button DockPanel.Dock="Right" Content="{Binding Section.Page.PrimaryLabel}" Style="{StaticResource Primary}" IsEnabled="{Binding Section.Page.AnyTicked, FallbackValue=False}" Click="Primary_Click" VerticalAlignment="Center"/>

@@ -73,7 +73,24 @@ public static partial class SystemTools
                 foreach (var ext in Directory.GetDirectories(Path.Combine(profile, "Extensions")))
                     if (Directory.GetDirectories(ext).OrderByDescending(Directory.GetLastWriteTimeUtc).FirstOrDefault() is { } version && Manifest(browser, version) is { } e) list.Add(e);
         }
+        var profiles = Path.Combine(known.Roaming, @"Mozilla\Firefox\Profiles");
+        if (Directory.Exists(profiles)) foreach (var p in Directory.GetDirectories(profiles)) list.AddRange(Firefox(Path.Combine(p, "extensions.json")));
         return list.DistinctBy(e => (e.Browser, e.Name)).OrderBy(e => e.Browser).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    static List<BrowserExtension> Firefox(string file)
+    {
+        try
+        {
+            if (!File.Exists(file)) return [];
+            using var j = JsonDocument.Parse(File.ReadAllText(file));
+            return j.RootElement.GetProperty("addons").EnumerateArray().Where(a => a.GetProperty("type").GetString() == "extension" && a.GetProperty("location").GetString() == "app-profile").Select(a =>
+            {
+                var all = a.TryGetProperty("userPermissions", out var p) && p.ValueKind == JsonValueKind.Object && p.TryGetProperty("origins", out var o) && o.EnumerateArray().Any(x => x.GetString() is "<all_urls>" or "*://*/*" or "http://*/*" or "https://*/*");
+                return new BrowserExtension("Firefox", a.GetProperty("defaultLocale").GetProperty("name").GetString() ?? "", a.GetProperty("version").GetString() ?? "", a.TryGetProperty("path", out var f) ? f.GetString() ?? "" : "", all);
+            }).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException) { return []; }
     }
 
     static BrowserExtension? Manifest(string browser, string folder)

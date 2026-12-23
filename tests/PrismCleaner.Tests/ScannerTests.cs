@@ -52,7 +52,9 @@ public sealed class ScannerTests : IDisposable
         _pc.File(L + @"Mozilla\Firefox\Profiles\x.default\cache2\entries\AA"); _pc.File(R + @"Mozilla\Firefox\Profiles\x.default\logins.json");
         var all = Scan();
         Assert.Equal(["AA", "data_1", "index"], Names(Item(all, "browsers")));
-        Assert.DoesNotContain(all.Items.SelectMany(i => i.Files), f => f.Path.Contains("Login") || f.Path.Contains("Cookies") || f.Path.Contains("History"));
+        Assert.DoesNotContain(all.Items.SelectMany(i => i.Files), f => f.Path.Contains("Login", StringComparison.OrdinalIgnoreCase));
+        // History and cookies are their own items, and never ticked
+        Assert.All(all.Items.Where(i => i.Files.Any(f => f.Path.Contains("Cookies") || f.Path.Contains("History"))), i => Assert.False(i.Ticked));
     }
 
     [Fact]

@@ -36,13 +36,13 @@ public sealed class DatabaseTests : IDisposable
         db.SaveApps([chat], Day);
         Assert.Empty(db.AppChanges());
         db.SaveApps([chat with { Version = "2" }, game], Day.AddDays(1));
-        Assert.Equal([new AppChange("Game", "Fun", Day.AddDays(1), false)], db.AppChanges());
+        Assert.Equal([new AppChange("Game", "Fun", Day.AddDays(1), false, "U\\game")], db.AppChanges());
         db.SaveApps([game], Day.AddDays(2));
-        Assert.Equal(new AppChange("Chat", "Acme", Day.AddDays(2), true), db.AppChanges()[0]);
+        Assert.Equal(new AppChange("Chat", "Acme", Day.AddDays(2), true, "U\\chat"), db.AppChanges()[0]);
         db.SaveApps([], Day.AddDays(3));
         Assert.Equal(2, db.AppChanges().Count);
         db.SaveApps([chat, game], Day.AddDays(4));
-        Assert.Equal(new AppChange("Chat", "Acme", Day.AddDays(4), false), db.AppChanges()[0]);
+        Assert.Equal(new AppChange("Chat", "Acme", Day.AddDays(4), false, "U\\chat"), db.AppChanges()[0]);
     }
 
     [Fact]

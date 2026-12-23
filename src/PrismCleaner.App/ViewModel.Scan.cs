@@ -26,7 +26,7 @@ public sealed partial class ViewModel
             Buttons = [new("Check Windows files too", CheckWindowsAsync)],
         };
         _unused = new("Not needed?", "Apps you have not opened for a long time, or that are installed twice.") { EmptyText = "Nothing stands out. Look at All apps to choose for yourself." };
-        _allApps = new("All apps", "Everything installed, largest first. Windows does not record a last use for every app.") { Buttons = [new("Move or change apps in Windows Settings", () => OpenLink("ms-settings:appsfeatures"))] };
+        _allApps = new("All apps", "Everything installed, largest first. Windows does not record a last use for every app.") { Buttons = [new("Open the app list in Windows Settings", () => OpenLink("ms-settings:appsfeatures"))] };
         _leftovers = new("Leftovers", "Folders that uninstalled apps seem to have left behind. Read the reasons before you tick one.") { EmptyText = "No leftovers found.", PrimaryLabel = "Move to Recycle Bin", Primary = r => ToBinAsync(_leftovers, r, RemovalPurpose.Leftover), FooterNote = BinNote };
         _updates = new("Updates", "New versions of your apps, through winget, the updater built into Windows.") { EmptyText = "Everything winget knows about is up to date.", Find = new("Check for updates", FindUpdatesAsync), PrimaryLabel = "Update", Primary = UpdateAsync, FooterNote = "Save your work in these apps first. Some may close or ask for permission." };
         Page Mine(string name, string intro, string empty, Act? find = null) { Page p = null!; return p = new(name, intro) { EmptyText = empty, Find = find, PrimaryLabel = "Remove", Primary = r => ToBinAsync(p, r, RemovalPurpose.UserFile), FooterNote = BinNote }; }
@@ -41,35 +41,23 @@ public sealed partial class ViewModel
         BuildToolPages();
     }
 
-    long LargeFrom => long.Parse(_db.Setting("large-mb", "500")) << 20;
+    long LargeFrom => ScanRun.LargeFrom(_db);
     int UnusedMonths => int.Parse(_db.Setting("unused-months", "6"));
     bool Kept(string path) => _keep.Any(k => SafetyGuard.IsAtOrUnder(path, k));
     HashSet<string> _keep = [];
 
     public async Task ScanAsync()
     {
-        var known = _pc.Known; CleanupResult? junk = null; DriveScanResult? drives = null; AppFacts? facts = null; var now = DateTime.UtcNow;
-        List<AppRow> apps = []; List<Leftover> left = []; List<ReviewFile> large = [], models = [], downloads = [], shots = [], cloud = [];
-        LoadKeep(); var from = LargeFrom; var months = UnusedMonths;
-        var ok = await BusyAsync("Getting ready", (progress, cancel) => Task.Run(() =>
-        {
-            IProgress<ScanProgress> Part(double start, double size) => new Between(progress, start, size);
-            junk = new CleanupScanner(known, CleanupRules.BuiltIn()) { ProjectRoots = _pc.Drives, RunningPrograms = _pc.Running, InstalledApps = _pc.Installed, ReadBin = () => RecycleBin.Describe(_pc.Bin.Entries()), NowUtc = now }.Scan(Part(0, .35), cancel);
-            drives = new DriveScan(cancel).Run(_pc.Drives, Part(.35, .45));
-            Part(.8, .1).Report(new("Your apps", 0, 0));
-            facts = _pc.Facts(_db.RemovedApps()); _db.SaveApps(facts.Installed, now); facts = facts with { Removed = _db.RemovedApps() };
-            apps = AppReview.Review(facts, now, months * 30);
-            Part(.85, .1).Report(new("Leftovers from old apps", 0, 0)); left = new LeftoverFinder(known, facts, now, cancel).Find();
-            Part(.93, .07).Report(new("Your files", 0, 0));
-            var review = new FileReview(known, new FileOwner(known, new AppOwnership(facts.Installed)), now);
-            large = review.Large(drives.Files, from); models = review.AiModels(drives.Files); downloads = review.OldDownloads(cancel); shots = review.Screenshots(review.UserPictures(cancel)); cloud = review.CloudFiles(cancel);
-            _db.SaveScan(junk, drives.Landmarks());
-            foreach (var t in _db.Tracked()) _db.Track(t.Path, t.Label, t.Mode, File.Exists(t.Path) ? new FileInfo(t.Path).Length : drives.Landmarks(0).FirstOrDefault(l => l.Path.Equals(t.Path, StringComparison.OrdinalIgnoreCase)).Bytes, now);
-        }, cancel));
-        if (!ok) return;
-        _drives = drives; _facts = facts; _owner = new(known, new AppOwnership(facts!.Installed)); _unreadable = junk!.UnreadableFolders + drives!.UnreadableFolders; _scanned = true;
+        ScanResult? r = null; _back.Stop();
+        if (await BusyAsync("Getting ready", (progress, cancel) => Task.Run(() => r = ScanRun.Do(_pc, _db, progress, cancel), cancel))) Show(r!);
+    }
+
+    void Show(ScanResult r)
+    {
+        LoadKeep(); var (junk, drives, facts, apps, left, dead, large, models, downloads, shots, cloud, _) = r; var known = _pc.Known;
+        _drives = drives; _facts = facts; _owner = new(known, new AppOwnership(facts.Installed)); _unreadable = junk.UnreadableFolders + drives.UnreadableFolders; _scanned = true;
         _clean.Fill(junk.Groups.Select(g => (g.Title, g.Note, g.Items.Select(JunkRow))).ToArray());
-        ShowApps(apps); ShowLeftovers(left);
+        ShowApps(apps); ShowLeftovers(left); ShowBroken(dead);
         _large.Fill(("Probably not needed", "Nothing is ticked for you.", Rows(large, Verdict.ProbablyNotNeeded)), ("Your call", "", Rows(large, Verdict.YourCall)), ("Used by Windows, apps and projects", "Shown so the numbers add up. These cannot be ticked.", Rows(large, Verdict.Locked).Take(40)));
         _models.Fill(("Your model files", "", Rows(models, Verdict.YourCall)), ("Managed by an app", "Remove these inside the app that downloaded them.", Rows(models, Verdict.Locked)));
         _downloads.Fill(("Setup files", "You can download these again.", Rows(downloads, Verdict.ProbablyNotNeeded)), ("Everything else", "", Rows(downloads, Verdict.YourCall)));
@@ -80,20 +68,13 @@ public sealed partial class ViewModel
         LoadHistory(); ChangedAll();
     }
 
-    sealed class Between(IProgress<ScanProgress> to, double start, double size) : IProgress<ScanProgress> { public void Report(ScanProgress p) => to.Report(p with { Doing = "Looking at: " + p.Doing, Fraction = start + size * p.Fraction }); }
-
     Page[] FilePages => [_large, _duplicates, _photos, _screenshots, _downloads, _models, _leftovers, _map];
 
     // ---- Smart Scan summary ----
     public IReadOnlyList<Line> DriveLines => _scanned ? Space().Select(d => new Line(d.Name, $"{Sizes.Format(d.Free)} free of {Sizes.Format(d.Total)}")).ToList() : [];
     public string LowSpace => string.Join(" ", (_scanned ? Space() : []).Where(d => d.Free < d.Total / 10).Select(d => $"{d.Name} is low on space, with {Sizes.Format(d.Free)} left."));
     public bool IsLowSpace => LowSpace != "";
-    List<(string Name, long Free, long Total)> Space()
-    {
-        var list = new List<(string, long, long)>();
-        foreach (var d in _pc.Drives.Select(x => Path.GetPathRoot(x)!).Distinct(StringComparer.OrdinalIgnoreCase)) try { var i = new DriveInfo(d); list.Add((d.TrimEnd('\\'), i.AvailableFreeSpace, i.TotalSize)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-        return list;
-    }
+    List<(string Name, long Free, long Total)> Space() => _pc.Space();
     long TickedJunk => _clean.Groups.SelectMany(g => g.Rows).Where(r => r.Data is CleanupItem { Ticked: true }).Sum(r => r.Bytes);
     public string SafeTitle => TickedJunk > 0 ? $"{Sizes.Format(TickedJunk)} looks safe to clean" : "All junk is cleaned";
     public string UnreadableText => _unreadable > 0 ? $"Not looked at, because administrator access is needed: {N(_unreadable, "folder")}." : "";
@@ -104,6 +85,7 @@ public sealed partial class ViewModel
         new() { Title = "Cleanup", Note = "Temp files, caches and updater files", SizeText = Sizes.Format(TickedJunk), Data = Art.Get("cleanup"), Main = new("Review", () => Go("cleanup")) },
         new() { Title = "Apps you may not need", Note = "Not opened for a long time, or installed twice", SizeText = Count(_unused) is var a and > 0 ? $"{a}" : "None", Data = Art.Get("apps"), Main = new("Review", () => Go("apps", _unused)) },
         new() { Title = "Leftovers", Note = "Folders from apps that are gone", SizeText = Count(_leftovers) > 0 ? Sizes.Format(Sum(_leftovers)) : "None", Data = Art.Get("apps"), Main = new("Review", () => Go("apps", _leftovers)) },
+        new() { Title = "Broken entries", Note = "Shortcuts, services and tasks that lead nowhere", SizeText = Count(_broken) is var b and > 0 ? $"{b}" : "None", Data = Art.Get("apps"), Main = new("Review", () => Go("apps", _broken)) },
         new() { Title = "Large files", Note = $"Files over {Sizes.Format(LargeFrom)} that are yours", SizeText = Sum(_large) > 0 ? Sizes.Format(Sum(_large)) : "None", Data = Art.Get("files"), Main = new("Review", () => Go("files", _large)) },
         new() { Title = "Old downloads", Note = "Not touched for three months", SizeText = Sum(_downloads) > 0 ? Sizes.Format(Sum(_downloads)) : "None", Data = Art.Get("files"), Main = new("Review", () => Go("files", _downloads)) },
     ];
@@ -132,8 +114,8 @@ public sealed partial class ViewModel
     {
         Row R(AppRow a) => new()
         {
-            Title = a.App.Name, Note = string.Join(", ", new[] { a.App.Publisher, a.App.Version == "" ? "" : "version " + a.App.Version }.Where(s => s != "")), Detail = a.LastOpened is { } l ? $"Last opened {l.ToLocalTime():d MMMM yyyy}" : "No record of when it was last opened", Tag = a.Why, Bytes = a.App.Bytes, Path = a.App.Location, Data = a.App,
-            Main = a.App.UninstallCommand != "" ? new("Uninstall", () => UninstallAsync(a.App)) : null, More = Directory.Exists(a.App.Location) ? [new("Show in folder", () => OpenFolder(a.App.Location))] : [],
+            Title = a.App.Name, Note = string.Join(", ", new[] { a.App.Publisher, a.App.Version == "" ? "" : "version " + a.App.Version }.Where(s => s != "")), Detail = a.LastOpened is { } l ? $"Last opened {l.ToLocalTime():d MMMM yyyy}" : "No record of when it was last opened", Tag = a.Why != "" ? a.Why : StoreApps.Is(a.App) ? "Store" : "", TagIsGood = a.Why == "", Bytes = a.App.Bytes, Path = a.App.Location, Data = a.App,
+            Main = a.App.UninstallCommand != "" ? new("Uninstall", () => UninstallAsync(a.App)) : null, More = [new("Move to another drive", () => MoveAppAsync(a.App)), .. StoreApps.Is(a.App) ? Array.Empty<Act>() : [new Act("Back up its settings", () => BackupAsync(a.App))], .. Directory.Exists(a.App.Location) ? [new Act("Show in folder", () => OpenFolder(a.App.Location))] : Array.Empty<Act>()],
         };
         _unused.Fill(("", "", apps.Where(a => a.Why != "").Select(R))); _allApps.Fill(("", "", apps.Select(R)));
     }
@@ -229,10 +211,9 @@ public sealed partial class ViewModel
 
     async Task MoveAsync(string path, long bytes)
     {
-        var pick = new Microsoft.Win32.OpenFolderDialog { Title = "Choose where to move " + Path.GetFileName(path) };
-        if (pick.ShowDialog() != true) return;
+        if (_pc.PickFolder("Choose where to move " + Path.GetFileName(path)) is not { } chosen) return;
         var to = "";
-        if (!await BusyAsync("Copying and checking " + Path.GetFileName(path), async (p, cancel) => to = await Task.Run(() => new OwnFiles(_pc.Known, _pc.Bin).MoveAsync(path, pick.FolderName, new Relay(p, bytes), cancel)))) return;
+        if (!await BusyAsync("Copying and checking " + Path.GetFileName(path), async (p, cancel) => to = await Task.Run(() => new OwnFiles(_pc.Known, _pc.Bin).MoveAsync(path, chosen, new Relay(p, bytes), cancel)))) return;
         _db.AddRemoval(DateTime.UtcNow, "Moved " + Path.GetFileName(path), [(path, bytes)], 0, RemovalKind.Moved, to);
         foreach (var p in new[] { _large, _models, _downloads, _map }) p.Remove(p.Groups.SelectMany(g => g.Rows).Where(r => r.Path == path).ToList());
         LoadHistory(); ChangedAll(); await TellAsync("Moved", "Now at " + to, "Use Move back in History to undo this. Apps that open this file need the new place.");
@@ -270,24 +251,26 @@ public sealed partial class ViewModel
     // ---- Apps ----
     async Task UninstallAsync(InstalledApp app)
     {
-        if (!await AskAsync($"Uninstall {app.Name}?", [new("", [new("The app's own uninstaller opens and may ask you questions. Afterwards Prism Cleaner looks for anything it left behind.")])], "Uninstall")) return;
-        var still = true; List<AppRow> apps = []; List<Leftover> left = [];
+        if (!await AskAsync($"Uninstall {app.Name}?", [new("", [new(StoreApps.Is(app) ? "Windows removes this app and its data for your account. You can install it again from the Microsoft Store." : "The app's own uninstaller opens and may ask you questions. Afterwards Prism Cleaner looks for anything it left behind.")], _facts?.Traces.GetValueOrDefault(app.Id) is { Count: > 0 } came ? "It came with " + AppTraces.Describe(came) + "." : "")], "Uninstall")) return;
+        var still = true; List<AppRow> apps = []; List<Leftover> left = []; List<DeadEntry> dead = [];
         if (!await BusyAsync("Waiting for the uninstaller of " + app.Name, async (_, cancel) =>
         {
             await _pc.Uninstall(app, cancel);
             await Task.Run(() =>
             {
-                var now = DateTime.UtcNow; _facts = _pc.Facts(_db.RemovedApps()); still = _facts.Installed.Any(a => a.Id == app.Id); _db.SaveApps(_facts.Installed, now); _facts = _facts with { Removed = _db.RemovedApps() };
+                var now = DateTime.UtcNow; _facts = ScanRun.Apps(_pc, _db, now, cancel); still = _facts.Installed.Any(a => a.Id == app.Id); dead = _pc.Entries().Find(cancel);
                 apps = AppReview.Review(_facts, now, UnusedMonths * 30); left = new LeftoverFinder(_pc.Known, _facts, now, cancel).Find(still ? null : app);
             }, cancel);
         })) return;
-        _owner = new(_pc.Known, new AppOwnership(_facts!.Installed)); ShowApps(apps); ShowLeftovers(left);
+        _owner = new(_pc.Known, new AppOwnership(_facts!.Installed)); ShowApps(apps); ShowLeftovers(left); ShowBroken(dead);
         if (still) { ChangedAll(); await TellAsync($"{app.Name} is still installed", "The uninstaller was cancelled or is still running. Scan again when it has finished."); return; }
         _db.AddRemoval(DateTime.UtcNow, "Uninstalled " + app.Name, [(app.Name, app.Bytes)], 0, RemovalKind.Uninstalled); LoadHistory(); ChangedAll();
         var mine = left.Where(l => l.Reasons.Any(r => r == app.Name + " was uninstalled")).ToList();
         if (mine.Count > 0 && await AskAsync($"{app.Name} is gone", [new("It left these behind", mine.Select(l => new Line(l.Path, Sizes.Format(l.Bytes))).ToList())], "Review leftovers", "Later")) Go("apps", _leftovers);
         else if (mine.Count == 0) await TellAsync($"{app.Name} is gone", "It left no folders behind.");
     }
+
+    async Task RefreshAppsAsync() => await BusyAsync("Reading your apps", async (_, cancel) => { _facts = await Task.Run(() => ScanRun.Apps(_pc, _db, DateTime.UtcNow, cancel), cancel); _owner = new(_pc.Known, new AppOwnership(_facts.Installed)); ShowApps(AppReview.Review(_facts, DateTime.UtcNow, UnusedMonths * 30)); }, false);
 
     Task FindUpdatesAsync() => BusyAsync("Asking winget", async (_, cancel) => { var u = await _pc.Updates(cancel); _updates.Fill(("", "", u.Select(x => new Row { Title = x.Name, Note = $"{x.Current} to {x.Available}", CanTick = true, SizeText = " ", Data = x }))); });
     async Task UpdateAsync(IReadOnlyList<Row> rows)

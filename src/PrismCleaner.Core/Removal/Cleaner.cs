@@ -24,7 +24,7 @@ public sealed class Cleaner(KnownPaths known)
         long all = Math.Max(1, list.Sum(i => (long)i.Files.Count)), done = 0, bytes = 0;
         foreach (var item in list)
         {
-            if (item.Purpose is not (RemovalPurpose.TempOrCache or RemovalPurpose.UnfinishedDownload or RemovalPurpose.BuildOutput)) throw new InvalidOperationException("Cleanup only removes junk, not your own files.");
+            if (item.Purpose is not (RemovalPurpose.TempOrCache or RemovalPurpose.UnfinishedDownload or RemovalPurpose.BuildOutput or RemovalPurpose.BrowserTrace)) throw new InvalidOperationException("Cleanup only removes junk, not your own files.");
             foreach (var entry in item.WholeEntries ? item.Files.GroupBy(f => Entry(item, f), StringComparer.OrdinalIgnoreCase).Select(g => g.ToList()) : item.Files.Select(f => new List<CleanupFile> { f }))
             {
                 // Stopping keeps the record of what already went
