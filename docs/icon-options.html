@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prism Cleaner icon options</title>
+<style>
+body{margin:0;background:#f3f1f7;color:#1d1730;font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;padding:26px}
+main{max-width:1000px;margin:auto}h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:0}p{margin:0}.m{color:#5b5470}
+section{background:#fff;border:1px solid #ddd7e8;border-radius:12px;padding:20px 22px;margin-top:16px;display:grid;grid-template-columns:150px 1fr;gap:24px;align-items:center}
+.big{width:150px;height:150px}.bars{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.tb{display:flex;align-items:center;gap:14px;padding:8px 14px;border-radius:8px;font-size:13px}.d{background:#1f1f23;color:#fff}.l{background:#e9ecf2}
+@media(max-width:560px){section{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Prism Cleaner icon options</h1><p class="m">Each is shown large, then at 48, 32, 24 and 16 pixels on a dark and a light taskbar.</p><div id="o"></div></main>
+<script>
+const sp=(x,y,r,f)=>`<path d="M${x} ${y-r}Q${x+r*.14} ${y-r*.14} ${x+r} ${y}Q${x+r*.14} ${y+r*.14} ${x} ${y+r}Q${x-r*.14} ${y+r*.14} ${x-r} ${y}Q${x-r*.14} ${y-r*.14} ${x} ${y-r}Z" fill="${f}"/>`;
+let n=0;
+const wrap=(a,b,body)=>s=>{const i='g'+(n++);return `<svg width="${s}" height="${s}" viewBox="0 0 256 256" ${s>100?'class="big"':''} role="img" aria-label="Icon"><defs><linearGradient id="${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><clipPath id="c${i}"><rect x="8" y="8" width="240" height="240" rx="58"/></clipPath></defs><g clip-path="url(#c${i})"><rect x="8" y="8" width="240" height="240" fill="url(#${i})"/>${body}</g></svg>`};
+const rays=[['#ff6b7d',118,140],['#ffb347',140,162],['#4fd08a',162,184],['#4db4ff',184,206]].map(([c,a,b])=>`<path d="M150 132L256 ${a-10}V${b-10}L150 142Z" fill="${c}"/>`).join('');
+const pt=(r,d)=>{const q=d*Math.PI/180;return (128+r*Math.cos(q)).toFixed(1)+' '+(128+r*Math.sin(q)).toFixed(1)};
+const arc=(c,s,e)=>`<path d="M${pt(70,s)}A70 70 0 0 1 ${pt(70,e)}" fill="none" stroke="${c}" stroke-width="40"/>`;
+const ln=(c,d,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const O=[
+['D. Letter P','A P built from the four section colors, with a sparkle. The most like a brand logo, and easy to find in the Start menu.',wrap('#1f1650','#5a2a9c',ln('#4fd08a','M84 152H138',42)+ln('#ffb347','M138 152A41 41 0 0 0 179 111',42)+ln('#ff6b7d','M84 70H138A41 41 0 0 1 179 111',42)+ln('#4db4ff','M84 70V198',42)+sp(184,190,34,'#fff'))],
+['E. Color ring','A drive split into the section colors, with one part cleared to a sparkle. Shows storage and cleaning at once.',wrap('#241a5e','#7b2f9a',arc('#4db4ff',6,88)+arc('#4fd08a',94,176)+arc('#ff6b7d',182,264)+sp(180,76,42,'#ffd27a'))],
+['F. Glowing prism','A simple outlined prism with a sparkle inside. The cleanest and most modern, and still clearly a prism.',wrap('#15102e','#3b2173',ln('#4fd08a','M54 192H202',26)+ln('#4db4ff','M128 60L202 192',26)+ln('#ff6b7d','M54 192L128 60',26)+sp(128,150,34,'#fff'))]];
+document.getElementById('o').innerHTML=O.map(([t,d,f])=>`<section>${f(150)}<div><h2>${t}</h2><p class="m">${d}</p><div class="bars">${['d','l'].map(c=>`<div class="tb ${c}">${[48,32,24,16].map(f).join('')}</div>`).join('')}<div class="tb l">${f(16)} Prism Cleaner</div></div></div></section>`).join('');
+</script></body></html>

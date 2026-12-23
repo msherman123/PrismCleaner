@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WinSweep classic mockup</title>
+<style>
+:root{--desk:#cfd4da;--win:#fff;--pane:#f3f5f7;--rail:#29323d;--ink:#1b222a;--mute:#55606c;--line:#d5dae0;--acc:#1667b7;--acc-ink:#fff;--sel:#dcebfa;--ok:#1d7a3e;--warn:#9a4a00}
+[data-theme=dark]{--desk:#0b0e12;--win:#1a2027;--pane:#212931;--rail:#12171d;--ink:#e9eef3;--mute:#a3b0bd;--line:#36414c;--acc:#6db4f5;--acc-ink:#07203a;--sel:#24405c;--ok:#74d295;--warn:#f3b266}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--desk);color:var(--ink);font:13px/1.4 "Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.note{max-width:1180px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:14px}
+.win{max-width:1180px;height:760px;margin:auto;background:var(--win);border:1px solid var(--line);display:grid;grid-template:64px 1fr/104px 1fr;box-shadow:0 14px 40px #0003;overflow:hidden}
+header{grid-column:1/-1;background:var(--rail);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 20px}
+header b{font-size:18px;font-weight:600}header p{margin:0;color:#c5ced8;font-size:12px}
+header i{font-style:normal;display:inline-block;width:42px;text-align:center;color:#c5ced8}
+nav{background:var(--rail);display:flex;flex-direction:column;overflow:auto}
+nav button{border:0;background:none;color:#d3dbe3;padding:10px 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+nav button:hover{background:#ffffff14}nav button[aria-current=page]{background:#1667b7;color:#fff}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button:last-child{margin-top:auto}
+main{display:flex;min-width:0;min-height:0}
+.sub{width:184px;flex:none;background:var(--pane);border-right:1px solid var(--line);padding:10px 0;overflow:auto}
+.sub button{display:block;width:100%;border:0;background:none;text-align:left;padding:9px 16px}
+.sub button:hover{background:var(--sel)}.sub button[aria-current=true]{background:var(--sel);font-weight:600;box-shadow:inset 3px 0 var(--acc)}
+.pane{flex:1;display:flex;flex-direction:column;min-width:0;padding:18px 20px}
+h1{font-size:19px;font-weight:600;margin:0 0 3px}.mute{color:var(--mute)}p{margin:0}
+.scroll{flex:1;overflow:auto;border:1px solid var(--line);margin:12px 0;min-height:0}
+table{width:100%;border-collapse:collapse}th{position:sticky;top:0;background:var(--pane);font-weight:600;text-align:left}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line)}tbody tr:hover{background:var(--sel)}
+.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.act{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--pane);padding:7px 18px;border-radius:3px}.btn:hover{border-color:var(--acc)}
+.go{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+input{width:15px;height:15px;accent-color:var(--acc);margin:0;flex:none}
+.tree{width:280px;flex:none;background:var(--pane);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.tt{display:flex}.tt button{flex:1;border:0;border-bottom:3px solid var(--line);background:none;padding:12px}
+.tt button[aria-selected=true]{border-color:var(--acc);font-weight:600}
+.items{overflow:auto;padding:8px 14px}.items h2{font-size:13px;margin:12px 0 4px}
+.items label{display:flex;gap:9px;align-items:center;padding:4px 0 4px 8px}
+.prog{height:20px;background:var(--pane);border:1px solid var(--line)}.prog i{display:block;height:100%;background:var(--acc);width:0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+.card{border:1px solid var(--line);background:var(--pane);padding:18px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:3px}
+.card svg{width:52px;height:52px;fill:none;stroke:var(--acc);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.card strong{font-size:21px}.card .btn{margin-top:8px}
+.ok{color:var(--ok);font-weight:600}.warn{color:var(--warn);font-weight:600}
+@media(max-width:760px){body{padding:8px}.win{grid-template:56px auto 1fr/1fr;height:calc(100vh - 90px)}nav{flex-direction:row}nav button{min-width:76px}nav button:last-child{margin:0}main{flex-direction:column;overflow:auto}.sub,.tree{width:100%}.sub{display:flex;padding:0}.sub button{white-space:nowrap}.cards{grid-template-columns:1fr 1fr}header i{display:none}.scroll{min-height:200px;overflow:auto}}
+</style>
+</head>
+<body>
+<div class="note"><span><b>Classic mockup.</b> All files and figures are made up. Try Custom Clean, then Analyze.</span><button class="btn" id="theme">Switch to dark</button></div>
+<div class="win">
+<header><div><b>WinSweep</b><p>Windows 11, 8 cores, 32 GB memory. C: 980 GB free of 1,862 GB</p></div><span aria-hidden="true"><i>&#8211;</i><i>&#9633;</i><i>&#10005;</i></span></header>
+<nav id="nav" aria-label="Main"></nav><main id="main"></main>
+</div>
+<script>
+const $=s=>document.querySelector(s),gb=n=>n>=1?n.toFixed(1)+' GB':Math.round(n*1000)+' MB';
+const ic={health:'M3 12h4l2-6 4 12 2-6h6',clean:'M14 3l-4 9M6 12h9l2 9H4zM9 16v5M13 16v5',protect:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',perf:'M4 18a9 9 0 1 1 16 0M12 14l4-5',apps:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',files:'M4 20V4h6l2 3h8v13zM8 13h8',cloud:'M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z',tools:'M4 9h16v10H4zM9 9V5h6v4M4 13h16',options:'M4 7h16M4 12h16M4 17h16M8 5v4M15 10v4M10 15v4',lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3'};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[k]}"/></svg>`;
+const J=[ // tab, group, name, GB, files, ticked
+['w','System','Windows Update leftovers',4.8,1240,1],['w','System','Temporary files',3.1,8412,1],['w','System','Logs and crash reports',.9,655,1],['w','System','Thumbnail cache',.3,48,1],['w','System','Recycle Bin',1.7,212,0],
+['w','Explorer','Recent files list',0,96,0],['w','Explorer','Clipboard',0,1,0],
+['w','Advanced','Previous Windows installation',18.2,94210,0],
+['a','Browsers','Browser caches',2.6,15230,1],['a','Browsers','Browsing history',.01,3,0],['a','Browsers','Cookies (keep list applies)',.02,1204,0],
+['a','Apps','App caches',2.2,9120,1],['a','Apps','Broken downloads',.6,3,1],['a','Apps','Outlook attachment copies',.4,74,1],
+['a','Developer','npm, pip and NuGet caches',6.4,61200,0]];
+const sum=()=>J.reduce((a,j)=>a+(j[5]?j[3]:0),0),files=()=>J.reduce((a,j)=>a+(j[5]?j[4]:0),0);
+let cur='health',sub={},tt='w',phase='',timer;
+const nav=[['health','Health Check'],['clean','Custom Clean'],['protect','Protection'],['perf','Performance'],['apps','Applications'],['files','My Files'],['cloud','Cloud'],['tools','Tools'],['options','Options']];
+const T=(name,desc,head,rows,left,go,tick=1)=>({name,desc,head,rows,left,go,tick});
+const D={
+protect:[T('Malware scan','Uses the Microsoft Defender engine on this PC.',['Check','Detail','Result'],[['Quick scan','Finished today, 9:12','+None found'],['Definitions','Updated today','+Current'],['Real-time protection','','+On'],['Ransomware protection','Controlled folder access','!Off']],'Does not replace an antivirus.','Run quick scan',0),
+T('Adware checks','Our own checks for unwanted software.',['Check','Detail','Result'],[['Startup programs','helper.exe is unsigned','!Worth a look'],['Browser extensions','14 installed, none forced','+OK'],['Search, home page, proxy','Not changed','+OK'],['Hosts file','Standard','+OK']],'','Check again',0)],
+perf:[T('Startup','Choose what starts with Windows.',['Program','Publisher','Impact'],[['Game launcher','Example Games','High'],['Video chat','Example Software','High'],['QuickTool helper','No signature','Medium'],['Cloud sync','Example Corp','Low']],'You can turn items back on later.','Disable'),
+T('Background apps','Programs still running that you have not used recently.',['Program','Last used','Memory'],[['Game launcher','Yesterday','1.3 GB'],['Video chat','4 days ago','0.9 GB']],'','Close selected'),
+T('Maintenance','Run one when something is misbehaving.',['Task','What it does','Permission'],[['Flush DNS cache','Fixes some sites not loading','None'],['Clean component store','Removes superseded update files','Admin'],['Check system files','Repairs damaged Windows files','Admin'],['Optimize drives','TRIM or defragment','Admin'],['Free up memory','Rarely speeds up a PC','Admin']],'','Run selected')],
+apps:[T('Uninstall','Remove an app and what it leaves behind.',['Program','Last used','Size'],[['Photo Studio','14 months ago','8.4 GB'],['Game launcher','Yesterday','2.1 GB'],['Old VPN client','2 years ago','310 MB']],'Runs the app\'s own uninstaller first.','Uninstall'),
+T('Leftovers','Files from apps that are gone.',['Item','Location','Size'],[['Music Maker','AppData\\Roaming','1.2 GB'],['Old Browser','AppData\\Local','640 MB']],'Goes to the Recycle Bin.','Remove'),
+T('Updates','Installed through winget.',['Program','Installed','Available'],[['Archive tool','24.08','25.01'],['Media player','3.0.20','3.0.21'],['Code editor','1.96','1.97'],['PDF reader','8.1','8.2'],['Image editor','5.0','5.1']],'','Update selected')],
+files:[T('Space map','What is using drive C:.',['Folder','Share of used space','Size'],[['Users','#47','412 GB'],['Games','#27','236 GB'],['Program Files (locked)','#11','98 GB'],['Windows (locked)','#7','61 GB'],['Projects','#5','42 GB'],['ProgramData (locked)','#4','33 GB']],'Double-click a folder to go inside.','Scan another drive',0),
+T('Large and old','Files over 1 GB, not opened for 6 months.',['File','Folder','Size'],[['Holiday 2024.mp4','Videos','62.0 GB'],['backup-old-laptop.zip','Documents','28.4 GB'],['linux.iso','Downloads','5.8 GB']],'Goes to the Recycle Bin.','Remove'),
+T('Duplicates','Byte-for-byte identical files. One copy is always kept.',['File','Folder','Size'],[['IMG_2041.mov','Desktop\\Phone','1.9 GB'],['IMG_2041 copy.mov','Videos','1.9 GB'],['Budget (1).xlsx','Downloads','14 MB']],'Goes to the Recycle Bin.','Remove'),
+T('Similar photos','Compared on this PC. Opens a side-by-side view.',['Group','Folder','Photos'],[['Mountain sunset','Pictures\\2024','4'],['Birthday','Pictures\\2023','7']],'','Compare',0)],
+cloud:[T('OneDrive','61 GB stored on this PC. Files stay in OneDrive.',['Folder','Status','Local size'],[['Video projects','Synced','24.6 GB'],['Scans 2022','Synced','6.3 GB'],['Camera roll','Still uploading','11.0 GB']],'Only synced files can be freed.','Make online-only')],
+tools:[T('Browser extensions','Across all browsers.',['Extension','Browser','Version'],[['Ad blocker','Edge','1.6'],['Coupon finder','Chrome','2.3'],['Password manager','Edge','8.0']],'','Remove'),
+T('Driver updates','Only drivers offered by Windows Update.',['Device','Installed','Available'],[['Network adapter','10.1','10.4'],['Audio device','6.0','6.2']],'Creates a restore point first.','Update'),
+T('Restore points','Go back to an earlier Windows state.',['Description','Type','Date'],[['Before driver update','Manual','12 Dec'],['Windows Update','System','3 Dec']],'Needs admin permission.','Remove'),
+T('Drive wiper','Stops deleted files being recovered. For hard drives.',['Drive','Type','Free space'],[['C:','SSD, not recommended','980 GB'],['E:','Hard drive','410 GB']],'Cannot be undone.','Wipe free space'),
+T('Schedule','Runs only the Custom Clean items you ticked.',['Schedule','Next run','Status'],[['Monthly clean','Not set','Off']],'','Set up',0)],
+options:[T('Settings','',['Setting','Detail','Value'],[['Theme','Follows Windows','Auto'],['Tray icon','Disk and memory at a glance','Off'],['Reminder to scan','Never cleans without you','Monthly']],'','Edit',0),
+T('Ignore list','Skipped by every scan.',['Item','Type','Added'],[['D:\\Work','Folder','3 Dec']],'','Add',0),
+T('Cookies to keep','You stay signed in to these sites.',['Site','Browser','Added'],[['mail.example.com','Edge','3 Dec'],['bank.example.com','Edge','3 Dec']],'','Add',0),
+T('History','What was removed and when.',['Date','Action','Size'],[['20 December','Custom Clean, 7 files skipped','9.6 GB'],['12 December','Duplicates, in Recycle Bin','4.4 GB']],'','View list',0)]};
+const cell=(v,i)=>v[0]=='+'?`<td class="r ok">${v.slice(1)}</td>`:v[0]=='!'?`<td class="r warn">${v.slice(1)}</td>`:v[0]=='#'?`<td><div class="prog" role="img" aria-label="${v.slice(1)} percent"><i style="width:${v.slice(1)}%"></i></div></td>`:`<td class="${i==2?'r':''}">${v}</td>`;
+function health(){const c=(k,t,b,s,go,l)=>`<div class="card">${svg(k)}<span>${t}</span><strong>${b}</strong><span class="mute">${s}</span><button class="btn" data-go="${go}">${l}</button></div>`;
+return `<div class="pane"><h1>Your PC has a few things to tidy up</h1><p class="mute">Last checked today, 9:14</p><div class="cards">${c('lock','Privacy','3 browsers','History and cookies, not ticked','clean','Review')}${c('clean','Space',gb(sum()),'Junk ready to clean','clean','Review')}${c('perf','Speed','3 apps','Slowing sign-in','perf','Review')}${c('protect','Security','5 updates','No malware found, 1 item to look at','apps','Review')}</div><p class="mute">Make it better cleans only the Space items. It never closes apps, clears cookies or removes your own files.</p><div class="act" style="margin-top:auto"><button class="btn">Check again</button><button class="btn go" data-go="clean" data-run>Make it better</button></div></div>`}
+function clean(){const G=[...new Set(J.filter(j=>j[0]==tt).map(j=>j[1]))],on=J.filter(j=>j[5]);
+return `<div class="tree"><div class="tt" role="tablist"><button role="tab" data-tt="w" aria-selected="${tt=='w'}">Windows</button><button role="tab" data-tt="a" aria-selected="${tt=='a'}">Applications</button></div><div class="items">${G.map(g=>`<h2>${g}</h2>`+J.map((j,i)=>j[0]==tt&&j[1]==g?`<label><input type="checkbox" data-i="${i}" ${j[5]?'checked':''}>${j[2]}</label>`:'').join('')).join('')}</div></div>
+<div class="pane"><div class="prog" role="progressbar" aria-label="Progress"><i id="pi" style="width:${phase&&phase!='run'?100:0}%"></i></div>${phase=='done'||phase=='clean'?`<h1 style="margin-top:14px">${phase=='clean'?'Cleaning complete':'Analysis complete'}</h1><p class="mute">${gb(sum())} ${phase=='clean'?'removed. 7 files were in use and skipped.':'will be removed. Nothing has been deleted yet.'}</p><div class="scroll"><table><thead><tr><th>Item</th><th class="r">Files</th><th class="r">Size</th></tr></thead><tbody>${on.map(j=>`<tr><td>${j[2]}</td><td class="r">${j[4].toLocaleString('en-US')}</td><td class="r">${gb(j[3])}</td></tr>`).join('')}</tbody></table></div>`:`<h1 style="margin-top:14px">${phase=='run'?'Analyzing...':'Choose what to clean'}</h1><p class="mute">${phase=='run'?'Nothing is deleted during analysis.':'Tick items on the left, then press Analyze to see exactly what would go.'}</p><div class="scroll"></div>`}<div class="act"><button class="btn" data-an>${phase=='done'?'Analyze again':'Analyze'}</button><button class="btn go" data-cl ${phase=='done'?'':'disabled style="opacity:.5"'}>Clean ${phase=='done'?gb(sum()):''}</button></div></div>`}
+function table(){const L=D[cur],n=sub[cur]||0,t=L[n];return `<div class="sub">${L.map((x,i)=>`<button data-sub="${i}" aria-current="${i==n}">${x.name}</button>`).join('')}</div><div class="pane"><h1>${t.name}</h1><p class="mute">${t.desc}</p><div class="scroll"><table><thead><tr>${t.tick?'<th style="width:36px"><span hidden>Select</span></th>':''}${t.head.map((h,i)=>`<th class="${i==2?'r':''}">${h}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${t.tick?`<td><input type="checkbox" aria-label="${r[0]}"></td>`:''}${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div><div class="act"><span class="mute">${t.left}</span><button class="btn go">${t.go}</button></div></div>`}
+function draw(){$('#nav').innerHTML=nav.map(n=>`<button data-go="${n[0]}" ${n[0]==cur?'aria-current="page"':''}>${svg(n[0])}${n[1]}</button>`).join('');$('#main').innerHTML=cur=='health'?health():cur=='clean'?clean():table()}
+function analyze(){clearInterval(timer);phase='run';draw();let p=0;timer=setInterval(()=>{p+=5;if(p>=100){clearInterval(timer);phase='done';if(cur=='clean')draw()}else if($('#pi'))$('#pi').style.width=p+'%'},70)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.go){cur=d.go;draw();if('run' in d)analyze()}else if(d.sub){sub[cur]=+d.sub;draw()}else if(d.tt){tt=d.tt;draw()}else if('an' in d)analyze();else if('cl' in d){phase='clean';draw()}
+else if(b.id=='theme'){const r=document.documentElement,k=r.dataset.theme!='dark';r.dataset.theme=k?'dark':'light';b.textContent=k?'Switch to light':'Switch to dark'}});
+document.addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){J[i][5]=+e.target.checked;clearInterval(timer);phase='';draw()}});
+draw();
+</script>
+</body>
+</html>

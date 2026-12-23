@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WinSweep mockups</title>
+<style>
+:root{--desk:#d5dcda;--win:#f4f6f5;--side:#e9edeb;--card:#fff;--ink:#16211e;--mute:#566661;--line:#d6dddA;--acc:#0c6a56;--acc-ink:#fff;--soft:#d9ebe5;--warn:#8a4b00;--warn-soft:#fbe9cf;
+--t1:#0c6a56;--t2:#2f7f93;--t3:#9a5b1f;--t4:#6a6f2a;--t5:#64748b}
+[data-theme=dark]{--desk:#0a0f0e;--win:#151c1a;--side:#101615;--card:#1d2624;--ink:#e8efec;--mute:#9db0aa;--line:#2d3936;--acc:#5cc9ad;--acc-ink:#06231c;--soft:#1f3b34;--warn:#f0b768;--warn-soft:#3a2c17;
+--t1:#1d7d68;--t2:#2f7488;--t3:#8f5a26;--t4:#666b2c;--t5:#4d5b6e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;padding:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{max-width:1180px;margin:0 auto 12px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.win{max-width:1180px;height:760px;margin:auto;background:var(--win);border:1px solid var(--line);border-radius:9px;overflow:hidden;display:grid;grid-template:36px 1fr/212px 1fr;box-shadow:0 18px 50px #0003;position:relative}
+.bar{grid-column:1/-1;background:var(--side);display:flex;align-items:center;justify-content:space-between;padding:0 0 0 14px;font-size:12px}
+.bar i{font-style:normal;display:inline-block;width:44px;text-align:center;color:var(--mute)}
+nav{background:var(--side);padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+nav button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:6px;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+nav button:hover{background:var(--soft)}
+nav button[aria-current=page]{background:var(--card);font-weight:600;box-shadow:inset 3px 0 var(--acc)}
+nav small{color:var(--mute);font-weight:400}
+nav hr{border:0;border-top:1px solid var(--line);width:90%;margin:8px auto}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.body{flex:1;overflow:auto;padding:26px 30px}
+h1{font:600 27px/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;margin:0 0 5px}
+h2{font-size:15px;margin:24px 0 8px}
+p{margin:0}.mute{color:var(--mute)}.lead{color:var(--mute);max-width:66ch;margin-bottom:20px}
+.foot{border-top:1px solid var(--line);background:var(--card);padding:12px 30px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 14px;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn.go{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+.list{background:var(--card);border:1px solid var(--line);border-radius:8px}
+.row{display:flex;align-items:center;gap:14px;padding:11px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row>div{flex:1;min-width:0}.row b{font-weight:600;display:block}
+.row span.v,.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--acc);flex:none}
+.tag{font-size:12px;padding:2px 8px;border-radius:4px;background:var(--soft);white-space:nowrap}
+.tag.w{background:var(--warn-soft);color:var(--warn)}
+.big{font:600 54px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:22px}
+.disk{height:12px;border-radius:3px;overflow:hidden;display:flex;gap:2px;background:var(--line);margin:8px 0}
+.disk i{display:block}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{border:0;background:none;padding:8px 12px;border-bottom:3px solid transparent;color:var(--mute)}
+.tabs button[aria-selected=true]{border-color:var(--acc);color:var(--ink);font-weight:600}
+.map{position:relative;height:430px}
+.map button{position:absolute;border:2px solid var(--win);border-radius:5px;color:#fff;text-align:left;padding:8px 10px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start}
+.map button:hover{filter:brightness(1.12)}
+.map b{font-weight:600}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px}
+.photos svg{width:100%;display:block;border-radius:5px}
+.photos label{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px}
+dialog{border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);padding:22px 24px;width:min(520px,92vw)}
+dialog::backdrop{background:#0007}
+dialog h1{font-size:20px}dialog ul{padding-left:18px;margin:12px 0}
+.end{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:760px){body{padding:8px}.win{grid-template:36px auto 1fr/1fr;height:calc(100vh - 90px)}nav{flex-direction:row;overflow-x:auto}nav hr,nav small{display:none}.body{padding:18px 16px}.foot{padding:10px 16px;flex-wrap:wrap}.hero{flex-direction:column;align-items:start}.photos{grid-template-columns:1fr 1fr}.row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="note"><span><b>Mockup.</b> All files and figures are made up. Use the left menu, tabs, tick boxes and storage map.</span><button class="btn" id="theme">Switch to dark</button></div>
+<div class="win">
+  <div class="bar"><span>WinSweep</span><span aria-hidden="true"><i>&#8211;</i><i>&#9633;</i><i>&#10005;</i></span></div>
+  <nav id="nav" aria-label="Modules"></nav>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s), gb=n=>n>=1?n.toFixed(1)+' GB':Math.round(n*1000)+' MB';
+const junk=[
+ ['Windows Update leftovers','Installers for updates already applied',4.8,1],
+ ['Temporary files','Older than 24 hours',3.1,1],
+ ['Browser caches','Edge, Chrome. Cookies, passwords and history are kept',2.6,1],
+ ['App caches','Teams, Discord, Spotify',2.2,1],
+ ['Logs and crash reports','',0.9,1],
+ ['Broken downloads','3 unfinished files, untouched for 7 days',0.6,1],
+ ['Outlook attachment copies','Local copies only. Your mailbox is not changed',0.4,1],
+ ['Thumbnail cache','Windows rebuilds this as needed',0.3,1],
+ ['Recycle Bin','212 items',1.7,0],
+ ['Developer caches','npm, pip, NuGet. The next build downloads them again',6.4,0],
+ ['Previous Windows installation','You lose the option to roll back',18.2,0,'Check first']];
+const sum=()=>junk.reduce((a,j)=>a+(j[3]?j[2]:0),0);
+const nav=[['smart','Smart Scan'],0,['cleanup','Cleanup'],['protect','Protection'],['perf','Performance'],['apps','Applications'],['clutter','My Clutter'],['lens','Space Lens'],['cloud','Cloud'],0,['history','History'],['settings','Settings']];
+let cur='smart',tab={},path=[];
+const row=(t,s,v,o={})=>`<div class="row">${o.c!=null?`<input type="checkbox" aria-label="${t}" ${o.c?'checked':''} ${o.i!=null?`data-i="${o.i}"`:''}>`:''}<div><b>${t}</b>${s?`<span class="mute">${s}</span>`:''}</div>${o.tag?`<span class="tag ${o.w?'w':''}">${o.tag}</span>`:''}${v?`<span class="v">${v}</span>`:''}${o.b?`<button class="btn" ${o.go?`data-go="${o.go}"`:''}>${o.b}</button>`:''}</div>`;
+const list=(...r)=>`<div class="list">${r.join('')}</div>`;
+const page=(h,l,b,f='')=>`<div class="body"><h1>${h}</h1><p class="lead">${l}</p>${b}</div>${f?`<div class="foot">${f}</div>`:''}`;
+const tabs=(id,names)=>`<div class="tabs" role="tablist">${names.map((n,i)=>`<button role="tab" aria-selected="${(tab[id]||0)==i}" data-tab="${id}:${i}">${n}</button>`).join('')}</div>`;
+const tree={name:'C:',kids:[
+ {name:'Users',s:412,c:1,kids:[{name:'Videos',s:148,c:2,kids:[{name:'Holiday 2024.mp4',s:62,c:2},{name:'Screen recordings',s:51,c:3},{name:'Drone clips',s:35,c:2}]},{name:'Pictures',s:96,c:1},{name:'AppData',s:84,c:5},{name:'Downloads',s:47,c:3},{name:'Documents',s:37,c:4}]},
+ {name:'Games',s:236,c:2,kids:[{name:'Game A',s:118,c:2},{name:'Game B',s:74,c:1},{name:'Game C',s:44,c:4}]},
+ {name:'Program Files',s:98,c:4,lock:1},{name:'Windows',s:61,c:5,lock:1},{name:'ProgramData',s:33,c:3,lock:1},{name:'Projects',s:42,c:1}]};
+function layout(n,x,y,w,h,out){ // split into two halves by weight
+ if(n.length==1){out.push([n[0],x,y,w,h]);return}
+ const T=n.reduce((a,k)=>a+k.s,0);let a=0,i=0;do{a+=n[i++].s}while(i<n.length-1&&a+n[i].s/2<T/2);
+ const f=a/T;
+ if(w*2>h){layout(n.slice(0,i),x,y,w*f,h,out);layout(n.slice(i),x+w*f,y,w*(1-f),h,out)}
+ else{layout(n.slice(0,i),x,y,w,h*f,out);layout(n.slice(i),x,y+h*f,w,h*(1-f),out)}}
+const photo=(sun,hill)=>`<svg viewBox="0 0 160 110" role="img" aria-label="Sample landscape"><rect width="160" height="110" fill="#a9cbd6"/><circle cx="${sun}" cy="30" r="12" fill="#f6dc9a"/><path d="M0 ${hill} L45 48 L85 ${hill} L118 58 L160 ${hill} V110 H0Z" fill="#4c7a68"/><path d="M0 88 Q80 72 160 90 V110 H0Z" fill="#2f5547"/></svg>`;
+const V={
+smart(){return `<div class="body"><div class="hero"><div><p class="mute">Last scan: today, 9:14</p><p class="big">${gb(sum())}</p><p>ready to clean, and 2 things worth a look</p></div><button class="btn">Scan again</button></div>
+${list(row('Cleanup','Caches, logs and temporary files',gb(sum()),{b:'Review',go:'cleanup'}),
+row('Protection','No known malware. 1 startup program is unsigned','',{tag:'Worth a look',w:1,b:'Review',go:'protect'}),
+row('Performance','3 startup apps are slowing sign-in','',{tag:'Worth a look',w:1,b:'Review',go:'perf'}),
+row('Applications','5 updates available','',{b:'Review',go:'apps'}),
+row('My Clutter','Duplicates and similar photos. Never cleaned automatically','11.8 GB',{b:'Review',go:'clutter'}))}
+<h2>Drive C:</h2><div class="disk"><i style="width:44%;background:var(--t2)"></i><i style="width:3%;background:var(--t3)"></i></div><p class="mute">882 GB used of 1,862 GB. Orange is what the scan found.</p></div>
+<div class="foot"><span>Smart Scan cleans only the Cleanup items. Everything else waits for you.</span><button class="btn go" data-dlg>Clean ${gb(sum())}</button></div>`},
+cleanup(){return page('Cleanup','Files that Windows and your apps rebuild when they need them. Anything with a downside starts unticked.',
+ list(...junk.map((j,i)=>row(j[0],j[1],gb(j[2]),{c:j[3],i,tag:j[4],w:1,b:'Show files'}))),
+ `<span><b class="num">${gb(sum())}</b> selected</span><button class="btn go" data-dlg ${sum()?'':'disabled'}>Clean ${gb(sum())}</button>`)},
+protect(){return page('Protection','Known malware is checked by the Microsoft Defender engine already on this PC. Adware checks are our own.',
+ list(row('Known malware','Quick scan finished today, 9:12. Definitions updated today','',{tag:'None found',b:'Scan a folder'}))+
+ '<h2>Adware and hijack checks</h2>'+list(row('Unsigned program starts at sign-in','helper.exe in AppData\\Local\\QuickTool','',{tag:'Worth a look',w:1,b:'Details'}),row('Browser extensions','14 installed, none forced by policy','',{tag:'OK'}),row('Search, home page and proxy','Not changed by other software','',{tag:'OK'}),row('Hosts file','Standard','',{tag:'OK'}))+
+ '<h2>Windows protection settings</h2>'+list(row('Real-time protection','','',{tag:'On'}),row('Ransomware protection','Controlled folder access is off','',{tag:'Off',w:1,b:'Open Windows setting'})),
+ '<span class="mute">This does not replace an antivirus. New or custom threats can be missed.</span><button class="btn go">Run quick scan</button>')},
+perf(){const t=tab.perf||0;return page('Performance','Control what starts with Windows and run maintenance when something is misbehaving.',tabs('perf',['Startup items','Maintenance','Memory'])+
+ [list(row('Game launcher','Example Games. High impact','',{c:1}),row('Video chat','Example Software. High impact','',{c:1}),row('QuickTool helper','No publisher signature. Medium impact','',{c:1,tag:'Unsigned',w:1}),row('Cloud sync','Example Corp. Low impact','',{c:1}),row('Printer assistant','Example Print. Turned off by you','',{c:0})),
+ list(row('Flush DNS cache','Fixes some sites not loading','',{b:'Run'}),row('Clean Windows component store','Removes superseded update files. Can take several minutes','',{tag:'Admin',b:'Run'}),row('Check system files','Finds and repairs damaged Windows files','',{tag:'Admin',b:'Run'}),row('Optimize drives','TRIM for SSDs, defragment for hard drives','',{tag:'Admin',b:'Run'}),row('Rebuild search index','For missing search results. Search is slow until it finishes','',{tag:'Admin',b:'Run'})),
+ `<p class="big">14.2 GB</p><p class="mute" style="margin:6px 0 18px">in use of 32 GB</p>${list(row('Web browser','38 processes','4.1 GB',{b:'Close app'}),row('Game launcher','','1.3 GB',{b:'Close app'}),row('Video chat','','0.9 GB',{b:'Close app'}))}<p class="lead" style="margin-top:14px">Windows already reuses cached memory when apps need it. Closing a heavy app helps more than freeing memory.</p>`][t],
+ ['<span>Untick to stop an item starting. You can turn it back on any time.</span>','<span>Admin tasks show a Windows permission prompt.</span>','<span class="mute">Shows actual before and after figures</span><button class="btn">Free up memory</button>'][t])},
+apps(){const t=tab.apps||0;return page('Applications','Remove apps along with what they leave behind, and keep the rest current.',tabs('apps',['Uninstall','Leftovers','Updates (5)'])+
+ [list(row('Photo Studio','Last used 14 months ago','8.4 GB',{c:0}),row('Game launcher','Last used yesterday','2.1 GB',{c:0}),row('Old VPN client','Last used 2 years ago','310 MB',{c:0}),row('Notes','Store app','96 MB',{c:0})),
+ list(row('Music Maker','AppData\\Roaming\\MusicMaker. App no longer installed','1.2 GB',{c:0}),row('Old Browser','AppData\\Local\\OldBrowser. App no longer installed','640 MB',{c:0}),row('3 broken Start menu shortcuts','','',{c:0})),
+ list(row('Archive tool','24.08 to 25.01','',{c:1}),row('Media player','3.0.20 to 3.0.21','',{c:1}),row('Code editor','1.96 to 1.97','',{c:1}),row('PDF reader','8.1 to 8.2','',{c:1}),row('Image editor','5.0 to 5.1','',{c:1}),row('Printer assistant','Not in the winget catalogue','',{tag:"Can't check",w:1}))][t],
+ ['<span>Runs each app\'s own uninstaller, then shows leftovers to review.</span><button class="btn go">Uninstall selected</button>','<span>Matched by name, so check before removing. Goes to the Recycle Bin.</span><button class="btn go">Review selected</button>','<span>5 selected. Installed through winget</span><button class="btn go">Update 5 apps</button>'][t])},
+clutter(){const t=tab.clutter||0;return page('My Clutter','Your own files, so nothing is chosen for you except extra copies of identical files.',tabs('clutter',['Large and old','Duplicates','Similar photos','Downloads'])+
+ [list(row('Holiday 2024.mp4','Videos. Not opened for 16 months','62.0 GB',{c:0}),row('backup-old-laptop.zip','Documents. Not opened for 3 years','28.4 GB',{c:0}),row('linux.iso','Downloads. Not opened for 11 months','5.8 GB',{c:0})),
+ list(row('Budget.xlsx','Documents. Original, kept','14 MB',{tag:'Keep'}),row('Budget (1).xlsx','Downloads. Identical','14 MB',{c:1}))+'<br>'+list(row('IMG_2041.mov','Pictures\\2024. Original, kept','1.9 GB',{tag:'Keep'}),row('IMG_2041.mov','Desktop\\Phone. Identical','1.9 GB',{c:1}),row('IMG_2041 copy.mov','Videos. Identical','1.9 GB',{c:1})),
+ `<div class="list"><div class="photos">${[[40,74,'Best shot'],[44,76],[52,72],[60,78]].map((p,i)=>`<div>${photo(p[0],p[1])}<label><input type="checkbox">${p[2]?'<span class="tag">Suggested keep</span>':'Remove'}</label></div>`).join('')}</div></div><p class="mute" style="margin-top:10px">Group 1 of 38. Compared on this PC; photos are never uploaded.</p>`,
+ list(row('Installers you already ran','17 files','6.2 GB',{c:0}),row('Older than 6 months','84 files','9.7 GB',{c:0}),row('Archives already extracted','6 files','2.3 GB',{c:0}))][t],
+ '<span>Everything here goes to the Recycle Bin.</span><button class="btn go">Review selected</button>')},
+lens(){let n=tree;path.forEach(i=>n=n.kids[i]);const out=[];layout([...n.kids].sort((a,b)=>b.s-a.s),0,0,100,100,out);
+ let crumb=`<button class="btn" data-crumb="0">C:</button>`,m=tree;path.forEach((i,d)=>{m=m.kids[i];crumb+=` &rsaquo; <button class="btn" data-crumb="${d+1}">${m.name}</button>`});
+ return page('Space Lens','Bigger blocks use more space. Click a folder to go inside.',`<div style="margin-bottom:12px">${crumb}</div><div class="map">${out.map(([k,x,y,w,h])=>`<button style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;background:var(--t${k.c})" ${k.kids?`data-in="${n.kids.indexOf(k)}"`:''}><b>${k.name}</b><span class="num">${k.s} GB</span>${k.lock?'<span>Locked: system</span>':''}</button>`).join('')}</div>`,
+ `<span class="num">${n.kids.reduce((a,k)=>a+k.s,0)} GB in ${n.name}</span><button class="btn">Scan another drive or folder</button>`)},
+cloud(){return page('Cloud','Free local space while keeping your files online. Works through the sync apps on this PC, with no sign-in.',
+ list(row('OneDrive','61 GB stored on this PC, 140 GB online-only','',{tag:'Connected',b:'Browse'}),row('Google Drive','Desktop app not installed','',{}),row('Dropbox','Desktop app not installed','',{}),row('iCloud Drive','Desktop app not installed','',{}))+
+ '<h2>OneDrive files you have not opened in 6 months</h2>'+list(row('Video projects','Fully synced','24.6 GB',{c:1}),row('Scans 2022','Fully synced','6.3 GB',{c:1}),row('Camera roll','4 files still uploading, so not available yet','11.0 GB',{tag:'Syncing',w:1})),
+ '<span><b>30.9 GB</b> selected. Files stay in OneDrive.</span><button class="btn go">Make online-only</button>')},
+history(){return page('History','What was removed, when, and whether you can get it back.',list(row('20 December','Cleanup. 4,812 files, 7 skipped because they were in use','9.6 GB',{b:'View list'}),row('12 December','My Clutter. 23 files in the Recycle Bin','4.4 GB',{b:'Open Recycle Bin'}),row('3 December','Startup. Turned off Printer assistant','',{b:'Undo'})))},
+settings(){return page('Settings','',list(row('Ignore list','Files, folders and apps that scans skip','',{b:'Edit'}),row('Remind me to scan','Monthly. Never cleans without you','',{c:1}),row('Show tray icon','Free disk space and memory at a glance','',{c:0}),row('Theme','Follows Windows','',{b:'Change'})))}
+};
+function draw(){
+ $('#nav').innerHTML=nav.map(n=>n?`<button data-go="${n[0]}" ${n[0]==cur?'aria-current="page"':''}>${n[1]}${n[0]=='cleanup'?`<small class="num">${gb(sum())}</small>`:''}</button>`:'<hr>').join('');
+ const st=$('.body')?.scrollTop||0,same=$('#main').dataset.v==cur;$('#main').innerHTML=V[cur]();$('#main').dataset.v=cur;if(same&&$('.body'))$('.body').scrollTop=st}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go){cur=d.go;path=[];draw()}
+ else if(d.tab){const[k,i]=d.tab.split(':');tab[k]=+i;draw()}
+ else if(d.in!=null){path.push(+d.in);draw()}
+ else if(d.crumb!=null){path=path.slice(0,+d.crumb);draw()}
+ else if('dlg' in d){$('#dlg').innerHTML=`<h1>Clean ${gb(sum())}?</h1><p class="mute">These are deleted permanently. Windows and your apps rebuild them as needed.</p><ul>${junk.filter(j=>j[3]).map(j=>`<li>${j[0]}, <span class="num">${gb(j[2])}</span></li>`).join('')}</ul><p>Files in use are skipped.</p><div class="end"><button class="btn" data-x>Cancel</button><button class="btn go" data-x>Clean ${gb(sum())}</button></div>`;$('#dlg').showModal()}
+ else if('x' in d)$('#dlg').close();
+ else if(b.id=='theme'){const k=document.documentElement,dk=k.dataset.theme!='dark';k.dataset.theme=dk?'dark':'light';b.textContent=dk?'Switch to light':'Switch to dark'}});
+document.addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){junk[i][3]=+e.target.checked;draw()}});
+draw();
+</script>
+</body>
+</html>

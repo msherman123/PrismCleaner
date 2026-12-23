@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PrismCleaner.App/PrismCleaner.App.csproj" />
+    <Project Path="src/PrismCleaner.Core/PrismCleaner.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PrismCleaner.Tests/PrismCleaner.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/PrismCleaner.ScanReport/PrismCleaner.ScanReport.csproj" />
+  </Folder>
+</Solution>

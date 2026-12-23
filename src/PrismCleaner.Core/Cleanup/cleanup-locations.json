@@ -1,0 +1,98 @@
+{
+  // Where Cleanup looks. Adding an app here needs no code change, but every file still has to pass the safety rules.
+  // path:         * matches part of one folder name
+  // match:        file names to include (default: all)
+  // minAgeHours:  every file must be untouched for this long
+  // wholeEntries: judge each top-level file or folder as one thing, and skip it if anything inside is recent or running
+  // needsBeside:  only count the folder if one of these sits next to it (proves what kind of app it belongs to)
+  // sharesFiles:  files may also be in use by a project under another name, so they free nothing
+  // skipFolders:  folder names to leave out
+  "groups": [
+    {
+      "id": "temp", "title": "Temporary files", "note": "Only files older than 24 hours. Anything in use is skipped.",
+      "items": [
+        { "id": "user-temp", "title": "Your temp folder", "note": "Left by apps and installers", "ticked": true, "kind": "gone",
+          "locations": [ { "path": "%TEMP%", "minAgeHours": 24, "wholeEntries": true } ] },
+        { "id": "windows-temp", "title": "Windows temp folder", "note": "Left by Windows and by installers", "ticked": true, "kind": "gone",
+          "locations": [ { "path": "%WINDIR%\\Temp", "minAgeHours": 24, "wholeEntries": true } ] },
+        { "id": "logs", "title": "Logs and crash dumps", "note": "Only useful for finding out why something crashed", "ticked": true, "kind": "gone",
+          "locations": [
+            { "path": "%LOCALAPPDATA%\\CrashDumps", "minAgeHours": 24 },
+            { "path": "%WINDIR%\\Minidump", "minAgeHours": 24 },
+            { "path": "%WINDIR%\\LiveKernelReports", "match": [ "*.dmp" ], "minAgeHours": 24 },
+            { "path": "%WINDIR%", "match": [ "MEMORY.DMP" ], "minAgeHours": 24, "topOnly": true },
+            { "path": "%WINDIR%\\Logs\\CBS", "match": [ "*.cab", "CbsPersist*.log" ], "minAgeHours": 168 },
+            { "path": "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportArchive", "minAgeHours": 24 },
+            { "path": "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportQueue", "minAgeHours": 24 },
+            { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive", "minAgeHours": 24 },
+            { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportQueue", "minAgeHours": 24 },
+            { "path": "%LOCALAPPDATA%\\*\\*\\User Data\\Crashpad\\reports", "match": [ "*.dmp" ], "minAgeHours": 24 },
+            { "path": "%APPDATA%\\*\\Crashpad\\reports", "match": [ "*.dmp" ], "minAgeHours": 24 } ] },
+        { "id": "unfinished", "title": "Unfinished downloads", "note": "Not touched for 7 days", "ticked": true, "kind": "gone", "purpose": "UnfinishedDownload",
+          "locations": [ { "path": "%DOWNLOADS%", "match": [ "*.crdownload", "*.part", "*.partial", "*.incomplete" ], "minAgeHours": 168 } ] },
+        { "id": "mail", "title": "Opened mail attachments", "note": "Copies Outlook made when you opened an attachment", "ticked": false, "kind": "warn",
+          "warning": "If you edited an attachment and saved it without choosing a folder, your changes may be here.",
+          "locations": [
+            { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache\\Content.Outlook", "minAgeHours": 168 },
+            { "path": "%LOCALAPPDATA%\\Microsoft\\Olk\\Attachments", "minAgeHours": 168 } ] }
+      ]
+    },
+    {
+      "id": "caches", "title": "Caches", "note": "Rebuilt the next time they are needed.",
+      "items": [
+        { "id": "shaders", "title": "Graphics and shader caches", "note": "Games may stutter briefly while these rebuild", "ticked": true, "kind": "rebuild",
+          "locations": [
+            { "path": "%LOCALAPPDATA%\\D3DSCache" },
+            { "path": "%LOCALAPPDATA%\\NVIDIA\\DXCache" }, { "path": "%LOCALAPPDATA%\\NVIDIA\\GLCache" }, { "path": "%LOCALAPPDATA%\\NVIDIA\\OptixCache" },
+            { "path": "%LOCALAPPDATA%\\NVIDIA Corporation\\NV_Cache" }, { "path": "%LOCALLOW%\\NVIDIA\\PerDriverVersion\\DXCache" }, { "path": "%LOCALLOW%\\NVIDIA\\DXCache" },
+            { "path": "%LOCALAPPDATA%\\AMD\\DxCache" }, { "path": "%LOCALAPPDATA%\\AMD\\DxcCache" }, { "path": "%LOCALAPPDATA%\\AMD\\VkCache" }, { "path": "%LOCALAPPDATA%\\AMD\\GLCache" },
+            { "path": "%LOCALLOW%\\Intel\\ShaderCache" }, { "path": "%LOCALAPPDATA%\\Intel\\ShaderCache" } ] },
+        { "id": "browsers", "title": "Browser caches", "note": "Cookies, passwords and history are kept", "ticked": true, "kind": "rebuild",
+          "locations": [
+            { "path": "%LOCALAPPDATA%\\*\\*\\User Data\\*\\Cache", "needsBeside": [ "Preferences" ] },
+            { "path": "%LOCALAPPDATA%\\*\\*\\User Data\\*\\Code Cache", "needsBeside": [ "Preferences" ] },
+            { "path": "%LOCALAPPDATA%\\*\\*\\User Data\\*\\GPUCache", "needsBeside": [ "Preferences" ] },
+            { "path": "%LOCALAPPDATA%\\*\\*\\User Data\\ShaderCache", "needsBeside": [ "Local State" ] },
+            { "path": "%LOCALAPPDATA%\\*\\*\\User Data\\GrShaderCache", "needsBeside": [ "Local State" ] },
+            { "path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2" },
+            { "path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\startupCache" } ] },
+        { "id": "apps", "title": "App caches", "note": "Chat, music, meeting and other apps", "ticked": true, "kind": "rebuild",
+          "locations": [
+            { "path": "%APPDATA%\\*\\Cache", "needsBeside": [ "Local State", "Preferences" ] },
+            { "path": "%APPDATA%\\*\\Code Cache", "needsBeside": [ "Local State", "Preferences" ] },
+            { "path": "%APPDATA%\\*\\GPUCache", "needsBeside": [ "Local State", "Preferences" ] },
+            { "path": "%APPDATA%\\*\\CachedData", "needsBeside": [ "Local State", "Preferences" ] },
+            { "path": "%LOCALAPPDATA%\\*\\EBWebView\\*\\Cache", "needsBeside": [ "Preferences" ] },
+            { "path": "%LOCALAPPDATA%\\*\\EBWebView\\*\\Code Cache", "needsBeside": [ "Preferences" ] },
+            { "path": "%LOCALAPPDATA%\\*\\EBWebView\\*\\GPUCache", "needsBeside": [ "Preferences" ] },
+            { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache", "skipFolders": [ "Content.Outlook" ], "minAgeHours": 24 },
+            { "path": "%LOCALAPPDATA%\\Packages\\*\\AC\\INetCache", "minAgeHours": 24 },
+            { "path": "%LOCALAPPDATA%\\Packages\\*\\TempState", "minAgeHours": 24 } ] },
+        { "id": "windows-update", "title": "Windows Update downloads", "note": "Older than 10 days. Windows downloads one again if it still needs it", "ticked": true, "kind": "rebuild",
+          "locations": [ { "path": "%WINDIR%\\SoftwareDistribution\\Download", "minAgeHours": 240, "wholeEntries": true } ] },
+        { "id": "developer", "title": "Developer caches", "note": "npm, pip, NuGet and others. The next build downloads them again", "ticked": false, "kind": "rebuild",
+          "locations": [
+            { "path": "%LOCALAPPDATA%\\npm-cache\\_cacache" }, { "path": "%USERPROFILE%\\.npm\\_cacache" }, { "path": "%LOCALAPPDATA%\\pip\\cache" },
+            { "path": "%LOCALAPPDATA%\\NuGet\\v3-cache" }, { "path": "%USERPROFILE%\\.nuget\\packages" }, { "path": "%LOCALAPPDATA%\\Yarn\\Cache" },
+            { "path": "%LOCALAPPDATA%\\pnpm-cache" }, { "path": "%LOCALAPPDATA%\\uv\\cache", "sharesFiles": true }, { "path": "%LOCALAPPDATA%\\go-build" },
+            { "path": "%LOCALAPPDATA%\\electron\\Cache" }, { "path": "%USERPROFILE%\\.gradle\\caches" }, { "path": "%USERPROFILE%\\.cargo\\registry\\cache" } ] }
+      ]
+    },
+    {
+      "id": "updaters", "title": "Left by app updaters", "note": "Old setup files that apps keep after updating themselves.",
+      "items": [
+        { "id": "updater-files", "title": "Updater downloads", "note": "The app downloads a new copy for its next update", "ticked": true, "kind": "gone",
+          "locations": [ { "path": "%LOCALAPPDATA%\\*-updater", "minAgeHours": 24 } ] }
+      ]
+    },
+    { "id": "projects", "title": "Project build files", "note": "For software projects. They can be rebuilt, so clear them when you are done with a project.", "items": [], "finder": "projects" },
+    {
+      "id": "check", "title": "Check these first", "note": "Never ticked for you.", "finder": "recycle-bin",
+      "items": [
+        { "id": "windows-old", "title": "Previous Windows installation", "note": "From the last major update", "ticked": false, "kind": "warn", "purpose": "PreviousWindows",
+          "warning": "You can no longer go back to the previous version of Windows.",
+          "locations": [ { "path": "%SYSTEMDRIVE%\\Windows.old" } ] }
+      ]
+    }
+  ]
+}
