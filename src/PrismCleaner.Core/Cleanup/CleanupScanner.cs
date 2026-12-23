@@ -14,7 +14,10 @@ public sealed class CleanupScanner(KnownPaths known, CleanupRules rules)
 
     /// <summary>Folders searched for software projects. Null means every fixed drive.</summary>
     public IReadOnlyList<string>? ProjectRoots { get; init; }
+    /// <summary>The helper sets this to look only at what needs administrator access.</summary>
+    public bool AdminItems { get; init; }
     public bool IncludeRecycleBin { get; init; } = true;
+    public Func<CleanupItem> ReadBin { get; init; } = () => RecycleBin.Describe(RecycleBin.Entries(FixedDrives()));
     public Func<IReadOnlyCollection<string>> RunningPrograms { get; init; } = FindRunningPrograms;
     public Func<IReadOnlyList<InstalledApp>> InstalledApps { get; init; } = AppInventory.Read;
     public DateTime NowUtc { get; init; } = DateTime.UtcNow;
@@ -31,9 +34,9 @@ public sealed class CleanupScanner(KnownPaths known, CleanupRules rules)
         foreach (var g in rules.Groups)
         {
             var order = 0;
-            if (g.Finder == "projects") jobs.Add((g.Id, order++, "Software projects", () => new ProjectFinder(known, _guard, walker, new AppOwnership(InstalledApps()), NowUtc, cancel).Find(ProjectRoots ?? FixedDrives())));
-            if (g.Finder == "recycle-bin" && IncludeRecycleBin) jobs.Add((g.Id, order++, "Recycle Bin", () => RecycleBin.Read(FixedDrives()) is { FileCount: > 0 } b ? [b] : []));
-            foreach (var i in g.Items) jobs.Add((g.Id, order++, i.Title, () => [ScanItem(i, walker, running)]));
+            if (g.Finder == "projects" && !AdminItems) jobs.Add((g.Id, order++, "Software projects", () => new ProjectFinder(known, _guard, walker, new AppOwnership(InstalledApps()), NowUtc, cancel).Find(ProjectRoots ?? FixedDrives())));
+            if (g.Finder == "recycle-bin" && IncludeRecycleBin && !AdminItems) jobs.Add((g.Id, order++, "Recycle Bin", () => ReadBin() is { FileCount: > 0 } b ? [b] : []));
+            foreach (var i in g.Items.Where(i => i.Admin == AdminItems)) jobs.Add((g.Id, order++, i.Title, () => [ScanItem(i, walker, running)]));
         }
 
         var results = new ConcurrentDictionary<(string, int), IReadOnlyList<CleanupItem>>();
@@ -102,7 +105,7 @@ public sealed class CleanupScanner(KnownPaths known, CleanupRules rules)
         }
         return new CleanupItem
         {
-            Id = rule.Id, Title = rule.Title, Note = rule.Note, Ticked = rule.Ticked, Kind = rule.Kind, Purpose = rule.Purpose, Warning = rule.Warning,
+            Id = rule.Id, Title = rule.Title, Note = rule.Note, Ticked = rule.Ticked, Kind = rule.Kind, Purpose = rule.Purpose, Warning = rule.Warning, Admin = rule.Admin, FoundUtc = NowUtc, WholeEntries = rule.Locations.Any(l => l.WholeEntries),
             Files = files, FileCount = files.Count, Bytes = files.Sum(f => f.Bytes), Held = held,
         };
     }
@@ -129,7 +132,7 @@ public sealed class CleanupScanner(KnownPaths known, CleanupRules rules)
 
     public static List<string> FixedDrives() => DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.Name).ToList();
 
-    static HashSet<string> FindRunningPrograms()
+    public static HashSet<string> FindRunningPrograms()
     {
         var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in Process.GetProcesses())

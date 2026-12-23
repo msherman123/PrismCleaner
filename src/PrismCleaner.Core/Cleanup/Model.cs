@@ -28,6 +28,8 @@ public sealed record ItemRule
     public string Note { get; init; } = "";
     public bool Ticked { get; init; }
     public CleanupKind Kind { get; init; }
+    /// <summary>Only administrators can read or clear it, so the helper does.</summary>
+    public bool Admin { get; init; }
     public RemovalPurpose Purpose { get; init; } = RemovalPurpose.TempOrCache;
     public string Warning { get; init; } = "";
     public LocationRule[] Locations { get; init; } = [];
@@ -85,6 +87,10 @@ public sealed record CleanupItem
     public long Bytes { get; init; }
     public int FileCount { get; init; }
     public IReadOnlyList<CleanupFile> Files { get; init; } = [];
+    /// <summary>Folders judged as one thing: if any file inside is in use, the whole folder stays.</summary>
+    public bool WholeEntries { get; init; }
+    public bool Admin { get; init; }
+    public DateTime FoundUtc { get; init; }
     /// <summary>Files left out by the safety rules or because they are recent or running.</summary>
     public int Held { get; init; }
 }

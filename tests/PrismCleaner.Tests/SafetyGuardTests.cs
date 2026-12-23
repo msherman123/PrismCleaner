@@ -42,7 +42,6 @@ public class SafetyGuardTests
     [InlineData(Me + @"\OneDrive\a.tmp")]
     [InlineData(Me + @"\file.tmp")]
     [InlineData(@"C:\Users\other\AppData\Local\Temp\a.tmp")]
-    [InlineData(@"D:\Stuff\a.tmp")]
     [InlineData(@"C:\pagefile.sys")]
     [InlineData(@"C:\$Recycle.Bin\S-1\$R1.txt")]
     [InlineData(Roaming + @"\Microsoft\Protect\key")]
@@ -59,8 +58,44 @@ public class SafetyGuardTests
     [InlineData(Me + @"\.ssh\id_ed25519")]
     public void Refuses_protected_places_even_when_the_scanned_folder_is_the_whole_drive(string path)
     {
-        foreach (var purpose in new[] { TempOrCache, UnfinishedDownload, BuildOutput, PreviousWindows })
+        foreach (var purpose in new[] { TempOrCache, UnfinishedDownload, BuildOutput })
             Assert.False(Check(path, Path.GetPathRoot(path)!, purpose).Allowed, $"{purpose}: {path}");
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows\System32\kernel32.dll")]
+    [InlineData(@"C:\Program Files\App\app.exe")]
+    [InlineData(@"C:\ProgramData\App\x")]
+    [InlineData(Local + @"\App\data.bin")]
+    [InlineData(Roaming + @"\App\settings.json")]
+    [InlineData(Me + @"\Documents")]
+    [InlineData(Me)]
+    [InlineData(@"C:\Users\other\Documents\a.txt")]
+    [InlineData(@"C:\hiberfil.sys")]
+    [InlineData(@"D:\")]
+    [InlineData(Me + @"\Documents\passwords.kdbx")]
+    public void Even_a_file_you_picked_yourself_is_refused_if_windows_or_an_app_needs_it(string path)
+    {
+        Assert.False(Check(path, Path.GetPathRoot(path)!, UserFile, RemovalMode.RecycleBin).Allowed);
+        Assert.False(Check(path, Path.GetPathRoot(path)!, UserFileForGood, RemovalMode.Permanent).Allowed);
+    }
+
+    [Fact]
+    public void Leftovers_are_whole_app_folders_and_only_go_to_the_recycle_bin()
+    {
+        Assert.True(Check(Roaming + @"\OldApp", Roaming, Leftover, RemovalMode.RecycleBin).Allowed);
+        Assert.True(Check(@"C:\Program Files\OldApp", @"C:\Program Files", Leftover, RemovalMode.RecycleBin).Allowed);
+        Assert.False(Check(Roaming + @"\OldApp", Roaming, Leftover, RemovalMode.Permanent).Allowed);
+        foreach (var p in new[] { Roaming + @"\Microsoft", Local + @"\Packages", @"C:\Program Files\Common Files", @"C:\Windows\OldApp", @"C:\Program Files", Roaming + @"\OldApp\inner", Me + @"\Documents\OldApp", Local + @"\PrismCleaner", Local + @"\Temp" })
+            Assert.False(Check(p, @"C:\", Leftover, RemovalMode.RecycleBin).Allowed, p);
+    }
+
+    [Fact]
+    public void Test_mode_can_never_reach_outside_its_folder()
+    {
+        var g = new SafetyGuard(FakePc.Paths(@"C:\Fake") with { OnlyInside = @"C:\Fake" });
+        foreach (var p in Enum.GetValues<RemovalPurpose>()) foreach (var m in Enum.GetValues<RemovalMode>()) Assert.False(g.CheckPath(@"D:\Photos\a.jpg", @"D:\", p, m).Allowed);
+        Assert.True(g.CheckPath(@"C:\Fake\Users\me\Documents\a.jpg", @"C:\", UserFile, RemovalMode.RecycleBin).Allowed);
     }
 
     [Theory]

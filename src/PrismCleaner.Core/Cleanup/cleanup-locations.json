@@ -13,21 +13,23 @@
       "items": [
         { "id": "user-temp", "title": "Your temp folder", "note": "Left by apps and installers", "ticked": true, "kind": "gone",
           "locations": [ { "path": "%TEMP%", "minAgeHours": 24, "wholeEntries": true } ] },
-        { "id": "windows-temp", "title": "Windows temp folder", "note": "Left by Windows and by installers", "ticked": true, "kind": "gone",
+        { "id": "windows-temp", "admin": true, "title": "Windows temp folder", "note": "Left by Windows and by installers", "ticked": true, "kind": "gone",
           "locations": [ { "path": "%WINDIR%\\Temp", "minAgeHours": 24, "wholeEntries": true } ] },
         { "id": "logs", "title": "Logs and crash dumps", "note": "Only useful for finding out why something crashed", "ticked": true, "kind": "gone",
           "locations": [
             { "path": "%LOCALAPPDATA%\\CrashDumps", "minAgeHours": 24 },
+            { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive", "minAgeHours": 24 },
+            { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportQueue", "minAgeHours": 24 },
+            { "path": "%LOCALAPPDATA%\\*\\*\\User Data\\Crashpad\\reports", "match": [ "*.dmp" ], "minAgeHours": 24 },
+            { "path": "%APPDATA%\\*\\Crashpad\\reports", "match": [ "*.dmp" ], "minAgeHours": 24 } ] },
+        { "id": "windows-logs", "admin": true, "title": "Windows logs and crash dumps", "note": "Only useful for finding out why Windows crashed", "ticked": true, "kind": "gone",
+          "locations": [
             { "path": "%WINDIR%\\Minidump", "minAgeHours": 24 },
             { "path": "%WINDIR%\\LiveKernelReports", "match": [ "*.dmp" ], "minAgeHours": 24 },
             { "path": "%WINDIR%", "match": [ "MEMORY.DMP" ], "minAgeHours": 24, "topOnly": true },
             { "path": "%WINDIR%\\Logs\\CBS", "match": [ "*.cab", "CbsPersist*.log" ], "minAgeHours": 168 },
             { "path": "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportArchive", "minAgeHours": 24 },
-            { "path": "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportQueue", "minAgeHours": 24 },
-            { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive", "minAgeHours": 24 },
-            { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportQueue", "minAgeHours": 24 },
-            { "path": "%LOCALAPPDATA%\\*\\*\\User Data\\Crashpad\\reports", "match": [ "*.dmp" ], "minAgeHours": 24 },
-            { "path": "%APPDATA%\\*\\Crashpad\\reports", "match": [ "*.dmp" ], "minAgeHours": 24 } ] },
+            { "path": "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportQueue", "minAgeHours": 24 } ] },
         { "id": "unfinished", "title": "Unfinished downloads", "note": "Not touched for 7 days", "ticked": true, "kind": "gone", "purpose": "UnfinishedDownload",
           "locations": [ { "path": "%DOWNLOADS%", "match": [ "*.crdownload", "*.part", "*.partial", "*.incomplete" ], "minAgeHours": 168 } ] },
         { "id": "mail", "title": "Opened mail attachments", "note": "Copies Outlook made when you opened an attachment", "ticked": false, "kind": "warn",
@@ -68,7 +70,7 @@
             { "path": "%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache", "skipFolders": [ "Content.Outlook" ], "minAgeHours": 24 },
             { "path": "%LOCALAPPDATA%\\Packages\\*\\AC\\INetCache", "minAgeHours": 24 },
             { "path": "%LOCALAPPDATA%\\Packages\\*\\TempState", "minAgeHours": 24 } ] },
-        { "id": "windows-update", "title": "Windows Update downloads", "note": "Older than 10 days. Windows downloads one again if it still needs it", "ticked": true, "kind": "rebuild",
+        { "id": "windows-update", "admin": true, "title": "Windows Update downloads", "note": "Older than 10 days. Windows downloads one again if it still needs it", "ticked": true, "kind": "rebuild",
           "locations": [ { "path": "%WINDIR%\\SoftwareDistribution\\Download", "minAgeHours": 240, "wholeEntries": true } ] },
         { "id": "developer", "title": "Developer caches", "note": "npm, pip, NuGet and others. The next build downloads them again", "ticked": false, "kind": "rebuild",
           "locations": [
@@ -85,14 +87,16 @@
           "locations": [ { "path": "%LOCALAPPDATA%\\*-updater", "minAgeHours": 24 } ] }
       ]
     },
+    {
+      "id": "privacy", "title": "Privacy", "note": "Traces of what you opened. Never ticked for you.",
+      "items": [
+        { "id": "recent", "title": "Recent files list", "note": "The list only. The files themselves stay", "ticked": false, "kind": "warn", "warning": "The Recent list in File Explorer starts empty.",
+          "locations": [ { "path": "%APPDATA%\\Microsoft\\Windows\\Recent", "match": [ "*.lnk" ], "topOnly": true } ] }
+      ]
+    },
     { "id": "projects", "title": "Project build files", "note": "For software projects. They can be rebuilt, so clear them when you are done with a project.", "items": [], "finder": "projects" },
     {
-      "id": "check", "title": "Check these first", "note": "Never ticked for you.", "finder": "recycle-bin",
-      "items": [
-        { "id": "windows-old", "title": "Previous Windows installation", "note": "From the last major update", "ticked": false, "kind": "warn", "purpose": "PreviousWindows",
-          "warning": "You can no longer go back to the previous version of Windows.",
-          "locations": [ { "path": "%SYSTEMDRIVE%\\Windows.old" } ] }
-      ]
+      "id": "check", "title": "Check these first", "note": "Never ticked for you.", "finder": "recycle-bin", "items": []
     }
   ]
 }

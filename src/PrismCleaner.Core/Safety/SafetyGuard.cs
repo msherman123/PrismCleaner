@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace PrismCleaner.Core.Safety;
 
 /// <summary>Why something would be removed. Each purpose is only valid in certain places.</summary>
-public enum RemovalPurpose { TempOrCache, UnfinishedDownload, BuildOutput, PreviousWindows, UserFile }
+public enum RemovalPurpose { TempOrCache, UnfinishedDownload, BuildOutput, UserFile, UserFileForGood, Leftover }
 
 public enum RemovalMode { Permanent, RecycleBin }
 
@@ -22,7 +22,7 @@ public readonly record struct SafetyVerdict(bool Allowed, string Reason)
 public sealed partial class SafetyGuard
 {
     readonly KnownPaths _k;
-    readonly string[] _anchors, _lockedTrees, _allowedInside, _cacheAreas, _userAreas;
+    readonly string[] _anchors, _lockedTrees, _allowedInside, _cacheAreas, _userAreas, _appAreas, _leftoverAreas;
 
     /// <summary>Names that hold passwords, history or settings. Never removed, wherever they are outside Temp.</summary>
     static readonly HashSet<string> PrivateNames = new(StringComparer.OrdinalIgnoreCase)
@@ -30,6 +30,16 @@ public sealed partial class SafetyGuard
         "Login Data", "Login Data For Account", "Login Data-journal", "Cookies", "Cookies-journal", "Web Data", "History", "Bookmarks", "Local State",
         "Preferences", "Secure Preferences", "Local Storage", "Session Storage", "IndexedDB", "Sessions", "Extensions",
         "key3.db", "key4.db", "cert9.db", "logins.json", "cookies.sqlite", "places.sqlite", "formhistory.sqlite", "prefs.js", "sessionstore-backups",
+    };
+
+    /// <summary>Folders beside app folders that belong to Windows, to drivers, or to several apps at once.</summary>
+    public static readonly HashSet<string> SharedNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Microsoft", "Windows", "Packages", "Programs", "Temp", "Common Files", "Package Cache", "WindowsApps", "ModifiableWindowsApps", "VirtualStore", "ConnectedDevicesPlatform", "CrashDumps", "D3DSCache",
+        "Comms", "Publishers", "PeerDistRepub", "PlaceholderTileLogoFolder", "Internet Explorer", "Windows Defender", "Windows Defender Advanced Threat Protection", "Windows Mail", "Windows Media Player", "Windows NT", "Windows Photo Viewer",
+        "Windows Portable Devices", "Windows Security", "Windows Sidebar", "WindowsPowerShell", "PowerShell", "MSBuild", "Reference Assemblies", "dotnet", "Microsoft.NET", "Uninstall Information", "Microsoft Update Health Tools", "Hyper-V", "WSL",
+        "NVIDIA", "NVIDIA Corporation", "AMD", "ATI", "Intel", "Realtek", "Qualcomm", "Dell", "HP", "Lenovo", "ASUS", "Apple", "Apple Computer", "Google", "Mozilla", "Adobe", "SoftwareDistribution", "USOPrivate", "USOShared", "regid.1991-06.com.microsoft",
+        "ssh", "Microsoft OneDrive", "Application Data", "Desktop", "Documents", "Start Menu", "Templates", "History", "Temporary Internet Files", "ElevatedDiagnostics", "DBG", "Diagnostics", "Credentials", "Identities", "npm", "pip", "NuGet", "PrismCleaner", "Prism Cleaner", "ToastNotificationManagerCompat", "cache", "Sun", "Oracle", "Java",
     };
 
     /// <summary>Never removed anywhere, Temp included.</summary>
@@ -63,6 +73,8 @@ public sealed partial class SafetyGuard
 
         _cacheAreas = Clean([known.Local, known.LocalLow, known.Roaming, known.Temp, .. _allowedInside,
             .. new[] { @".nuget\packages", @".gradle\caches", @".cargo\registry", @".npm\_cacache", @".cache" }.Select(s => Path.Combine(known.Profile, s))]);
+        _appAreas = Clean([known.Local, known.LocalLow, known.Roaming]);
+        _leftoverAreas = Clean([known.Local, known.LocalLow, known.Roaming, Path.Combine(known.Local, "Programs"), .. known.ProgramFiles, known.ProgramData]);
         _userAreas = Clean([.. known.UserFolders, .. known.CloudRoots]);
     }
 
@@ -94,9 +106,10 @@ public sealed partial class SafetyGuard
         if (path.Contains('~') && ShortName().IsMatch(path) && !LongPath.Expand(path).Equals(path, StringComparison.OrdinalIgnoreCase))
             return SafetyVerdict.No("The path uses a shortened name");
 
-        var wholeFolder = purpose is RemovalPurpose.BuildOutput or RemovalPurpose.PreviousWindows or RemovalPurpose.UserFile;
+        var wholeFolder = purpose is RemovalPurpose.BuildOutput or RemovalPurpose.UserFile or RemovalPurpose.UserFileForGood;
         if (!(wholeFolder ? IsAtOrUnder(path, approvedRoot) : Under(path, approvedRoot))) return SafetyVerdict.No("Outside the folder that was scanned");
 
+        if (_k.OnlyInside is { } only && !Under(path, only)) return SafetyVerdict.No("Outside the test folder");
         foreach (var a in _anchors) if (IsAtOrUnder(a, path)) return SafetyVerdict.No("A folder Windows or your account depends on");
         for (var i = 1; i < parts.Length; i++)
         {
@@ -105,7 +118,7 @@ public sealed partial class SafetyGuard
         }
 
         var excepted = _allowedInside.Any(a => IsAtOrUnder(path, a));
-        if (!excepted) foreach (var t in _lockedTrees) if (IsAtOrUnder(path, t)) return SafetyVerdict.No("Protected: Windows, installed apps, or saved sign-ins");
+        if (!excepted && purpose != RemovalPurpose.Leftover) foreach (var t in _lockedTrees) if (IsAtOrUnder(path, t)) return SafetyVerdict.No("Protected: Windows, installed apps, or saved sign-ins");
         if (Under(path, _k.UsersRoot) && !Under(path, _k.Profile)) return SafetyVerdict.No("Belongs to another account on this PC");
 
         var inTemp = Under(path, _k.Temp);
@@ -125,11 +138,15 @@ public sealed partial class SafetyGuard
                 if (!BuildFolders.Contains(Path.GetFileName(approvedRoot), StringComparer.OrdinalIgnoreCase)) return SafetyVerdict.No("Not a build folder");
                 if (Under(path, _k.Local) || Under(path, _k.LocalLow) || Under(path, _k.Roaming)) return SafetyVerdict.No("Belongs to an installed app");
                 break;
-            case RemovalPurpose.PreviousWindows:
-                if (!IsAtOrUnder(path, Path.Combine(_k.SystemDrive, "Windows.old"))) return SafetyVerdict.No("Not a previous Windows installation");
+            case RemovalPurpose.UserFile or RemovalPurpose.UserFileForGood:
+                // UserFileForGood is only for files the Recycle Bin cannot hold, after a separate warning
+                if ((mode == RemovalMode.Permanent) != (purpose == RemovalPurpose.UserFileForGood)) return SafetyVerdict.No("Your own files go to the Recycle Bin");
+                if (_appAreas.Any(a => IsAtOrUnder(path, a))) return SafetyVerdict.No("Belongs to an app");
                 break;
-            case RemovalPurpose.UserFile:
-                if (mode == RemovalMode.Permanent) return SafetyVerdict.No("Your own files go to the Recycle Bin");
+            case RemovalPurpose.Leftover:
+                if (mode != RemovalMode.RecycleBin) return SafetyVerdict.No("Leftovers go to the Recycle Bin");
+                if (!_leftoverAreas.Any(a => string.Equals(Path.GetDirectoryName(path), a, StringComparison.OrdinalIgnoreCase))) return SafetyVerdict.No("Not an app folder");
+                if (SharedNames.Contains(parts[^1])) return SafetyVerdict.No("Shared by Windows or by several apps");
                 break;
             default: return SafetyVerdict.No("Unknown reason for removal");
         }

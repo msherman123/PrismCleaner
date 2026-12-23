@@ -74,7 +74,8 @@ public sealed class ScannerTests : IDisposable
     public void Windows_folder_only_gives_up_its_known_junk()
     {
         _pc.File(@"Windows\MEMORY.DMP"); _pc.File(@"Windows\explorer.exe"); _pc.File(@"Windows\System32\a.dmp"); _pc.File(@"Windows\Temp\x.log"); _pc.File(@"Windows\SoftwareDistribution\DataStore\DataStore.edb");
-        Assert.Equal(["MEMORY.DMP", "x.log"], Scan().Items.SelectMany(i => i.Files).Select(f => Path.GetFileName(f.Path)).Order());
+        Assert.Empty(Scan().Items);
+        Assert.Equal(["MEMORY.DMP", "x.log"], new CleanupScanner(_pc.Known, CleanupRules.BuiltIn()) { AdminItems = true, RunningPrograms = () => [], NowUtc = FakePc.Now }.Scan(null, default).Items.SelectMany(i => i.Files).Select(f => Path.GetFileName(f.Path)).Order());
     }
 
     [Fact]

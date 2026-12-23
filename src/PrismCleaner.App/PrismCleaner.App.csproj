@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\PrismCleaner.Core\PrismCleaner.Core.csproj" />
+    <ProjectReference Include="..\PrismCleaner.Elevated\PrismCleaner.Elevated.csproj" />
     <Resource Include="..\..\assets\prism-cleaner.ico" Link="prism-cleaner.ico" />
   </ItemGroup>
 </Project>

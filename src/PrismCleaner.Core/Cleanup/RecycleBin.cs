@@ -46,9 +46,9 @@ public static class RecycleBin
         return new(path.Split('\0')[0], Path.Combine(Path.GetDirectoryName(indexPath)!, "$R" + name[2..]), bytes, deleted);
     }
 
-    public static CleanupItem Read(IEnumerable<string> drives)
+    public static CleanupItem Describe(IEnumerable<BinEntry> found)
     {
-        var entries = Entries(drives).ToList();
+        var entries = found.ToList();
         var bytes = entries.Sum(e => e.Bytes);
         return new CleanupItem
         {

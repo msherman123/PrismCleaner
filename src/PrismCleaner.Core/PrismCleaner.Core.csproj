@@ -2,8 +2,10 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="System.IO" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.*" />
     <EmbeddedResource Include="Cleanup\cleanup-locations.json" LogicalName="cleanup-locations.json" />
   </ItemGroup>

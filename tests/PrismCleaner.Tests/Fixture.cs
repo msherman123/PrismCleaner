@@ -14,7 +14,7 @@ public sealed class FakePc : IDisposable
     {
         Root = LongPath.Expand(Root);
         string P(string p) => Path.Combine(Root, p);
-        Known = Paths(Root);
+        Known = Paths(Root) with { OnlyInside = Root };
         foreach (var d in new[] { Known.Windows, Known.Local, Known.LocalLow, Known.Roaming, Known.Temp, Known.Downloads, P(@"Users\me\Documents"), P(@"Program Files"), P("ProgramData") }) Directory.CreateDirectory(d);
     }
 

@@ -21,7 +21,10 @@ public sealed record KnownPaths
     /// <summary>Prism Cleaner's own history and tracking data.</summary>
     public required string OwnData { get; init; }
 
-    public string SystemDrive => Path.GetPathRoot(Windows)!;
+    /// <summary>Set for tests: nothing outside this folder can ever be removed.</summary>
+    public string? OnlyInside { get; init; }
+
+    public string SystemDrive => OnlyInside ?? Path.GetPathRoot(Windows)!;
 
     public static KnownPaths FromSystem()
     {

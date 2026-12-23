@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>..\..\assets\prism-cleaner.ico</ApplicationIcon>
+    <AssemblyTitle>Prism Cleaner</AssemblyTitle>
+    <!-- Stops an environment setting from loading other code into this program while it is administrator -->
+    <StartupHookSupport>false</StartupHookSupport>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\PrismCleaner.Core\PrismCleaner.Core.csproj" /></ItemGroup>
+</Project>

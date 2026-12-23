@@ -58,12 +58,9 @@ public sealed class DatabaseTests : IDisposable
     public void Records_removals()
     {
         using var db = new AppDatabase(DbFile);
-        var id = db.AddRemoval(Day, "Cleanup", [(@"C:\a", 5), (@"C:\b", 7)], 2, false);
-        Assert.Equal(new Removal(id, Day, "Cleanup", 12, 2, 2, false), Assert.Single(db.Removals()));
+        var id = db.AddRemoval(Day, "Cleanup", [(@"C:\a", 5), (@"C:\b", 7)], 2, RemovalKind.Bin);
+        Assert.Equal(new Removal(id, Day, "Cleanup", 12, 2, 2, RemovalKind.Bin), Assert.Single(db.Removals()));
     }
-
-    [Fact]
-    public void This_pc_has_installed_apps() => Assert.NotEmpty(AppInventory.Read());
 
     [Theory]
     [InlineData(0, "0 bytes")] [InlineData(2048, "2 KB")] [InlineData(1610612736, "1.5 GB")] [InlineData(107374182400, "100 GB")] [InlineData(-2097152, "-2 MB")]

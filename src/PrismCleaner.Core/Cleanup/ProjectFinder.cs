@@ -86,7 +86,7 @@ public sealed class ProjectFinder(KnownPaths known, SafetyGuard guard, SafeWalke
             Note = $"{project.Key}. {types}, last worked on {Ago(last)}" + (python && rebuild ? ". Anything that runs from this folder stops until it is set up again" : ""),
             Warning = rebuild ? "" : "There is no list of the packages it needs, so it cannot be rebuilt automatically.",
             Tag = !rebuild ? "Check first" : recent ? "In use lately" : "Idle", TagIsGood = rebuild && !recent,
-            Files = files, FileCount = files.Count, Bytes = files.Sum(f => f.Bytes), Held = held,
+            FoundUtc = nowUtc, WholeEntries = true, Files = files, FileCount = files.Count, Bytes = files.Sum(f => f.Bytes), Held = held,
         };
     }
 
