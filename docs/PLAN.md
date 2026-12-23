@@ -115,7 +115,9 @@ Each stage ends with something you can run.
 
 Not built: "Reinstall to move" with a settings backup, the tray icon, automatic scans, and alerts while the app is closed (low space shows after a scan). Old driver versions are left to Windows' own Temporary files page, which the app links to. Moving installed apps opens Windows Settings.
 
-Not tried on a real PC yet: a full scan with this version, the real Recycle Bin, administrator jobs after the Windows prompt, winget, Defender, a real uninstaller, OneDrive, and installing or removing Prism Cleaner itself.
+The real Recycle Bin was tested with one small file (sent, found, restored; nothing else in the bin changed).
+
+Not tried on a real PC yet: a full scan with this version, administrator jobs after the Windows prompt, winget, Defender, a real uninstaller, OneDrive, and installing or removing Prism Cleaner itself.
 
 Not covered by the scan yet, because they need administrator access: the Windows temp folder, Windows Update downloads and old driver versions.
 
